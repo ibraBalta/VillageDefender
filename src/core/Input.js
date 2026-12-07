@@ -7,7 +7,6 @@ export class InputManager {
         this.onPointerClickLogical = onPointerClickLogical;
         this.keys = new Set();
         this.dashRequested = false;
-        this.buildHotkey = null;
         this.hasInteracted = false;
 
         this.deviceType = cgSDK.getDeviceType();
@@ -60,9 +59,6 @@ export class InputManager {
             } else if (e.code === 'Space') {
                 e.preventDefault();
                 this.dashRequested = true;
-                this._notifyInteraction();
-            } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
-                this.buildHotkey = Number(e.code.replace('Digit', '')) - 1;
                 this._notifyInteraction();
             }
         });
@@ -176,11 +172,5 @@ export class InputManager {
             return true;
         }
         return false;
-    }
-
-    consumeBuildHotkey() {
-        const key = this.buildHotkey;
-        this.buildHotkey = null;
-        return key;
     }
 }
