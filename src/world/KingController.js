@@ -1,5 +1,7 @@
 import { moveWithWallCollision, hasLineOfSightAcrossWall } from './physics.js';
 
+const PERSPECTIVE_Y = 0.65;
+
 export class KingController {
     static create(stats) {
         return {
@@ -32,6 +34,12 @@ export class KingController {
         };
     }
 
+    static _getPerspectiveDist(x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = (y2 - y1) / PERSPECTIVE_Y;
+        return Math.hypot(dx, dy);
+    }
+
     static update(session, dt, input) {
         const { king, wall, enemies, audio } = session;
         const move = input.getMoveVector();
@@ -51,7 +59,7 @@ export class KingController {
 
             for (const enemy of enemies) {
                 if (
-                    Math.hypot(enemy.x - king.x, enemy.y - king.y) < 115 &&
+                    this._getPerspectiveDist(king.x, king.y, enemy.x, enemy.y) <= 115 &&
                     hasLineOfSightAcrossWall(king.x, king.y, enemy.x, enemy.y, wall)
                 ) {
                     session._damageEnemy(enemy, king.damage * 1.35, true);
@@ -113,7 +121,7 @@ export class KingController {
             if (king.dashGhosts[i].alpha <= 0) king.dashGhosts.splice(i, 1);
         }
 
-        // Attaque automatique à l'épée
+        // Attaque automatique à l'épée (strictement dans l'ellipse de portée)
         if (king.attackTimer > 0) king.attackTimer -= dt;
         king.swordSwingOffset *= Math.pow(0.001, dt);
 
@@ -121,16 +129,16 @@ export class KingController {
         let nearestDist = Infinity;
         for (const enemy of enemies) {
             if (!hasLineOfSightAcrossWall(king.x, king.y, enemy.x, enemy.y, wall)) continue;
-            const d = Math.hypot(enemy.x - king.x, enemy.y - king.y);
+            const d = this._getPerspectiveDist(king.x, king.y, enemy.x, enemy.y);
             if (d < nearestDist) {
                 nearestDist = d;
                 nearestEnemy = enemy;
             }
         }
 
-        if (nearestEnemy && nearestDist <= king.attackRange + nearestEnemy.radius && king.attackTimer <= 0) {
+        if (nearestEnemy && nearestDist <= king.attackRange && king.attackTimer <= 0) {
             king.attackTimer = king.attackCooldown;
-            const angle = Math.atan2(nearestEnemy.y - king.y, nearestEnemy.x - king.x);
+            const angle = Math.atan2((nearestEnemy.y - king.y) / PERSPECTIVE_Y, nearestEnemy.x - king.x);
             king.facingX = Math.cos(angle);
             king.facingY = Math.sin(angle);
             king.swordSwingOffset = 1.25;
@@ -141,8 +149,8 @@ export class KingController {
             for (let i = enemies.length - 1; i >= 0; i--) {
                 const target = enemies[i];
                 if (!hasLineOfSightAcrossWall(king.x, king.y, target.x, target.y, wall)) continue;
-                const dist = Math.hypot(target.x - king.x, target.y - king.y);
-                if (dist <= king.attackRange + target.radius) {
+                const dist = this._getPerspectiveDist(king.x, king.y, target.x, target.y);
+                if (dist <= king.attackRange) {
                     session._damageEnemy(target, king.damage, true);
                 }
             }

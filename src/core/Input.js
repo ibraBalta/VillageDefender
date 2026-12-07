@@ -76,9 +76,8 @@ export class InputManager {
                 if (e.button !== 0) return;
                 this._notifyInteraction();
                 const pos = this._clientToLogical(e.clientX, e.clientY);
-                const consumedByUI = this.onPointerClickLogical ? this.onPointerClickLogical(pos.x, pos.y) : false;
-                if (!consumedByUI) {
-                    this.dashRequested = true;
+                if (this.onPointerClickLogical) {
+                    this.onPointerClickLogical(pos.x, pos.y);
                 }
             });
         } else {

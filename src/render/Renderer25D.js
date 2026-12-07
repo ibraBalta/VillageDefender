@@ -629,6 +629,32 @@ export class Renderer25D {
             ghostTint: null,
             swordSwingOffset: king.swordSwingOffset
         });
+
+        this._drawKingHeadHealth(ctx, king);
+    }
+
+    _drawKingHeadHealth(ctx, king) {
+        const barW = 40;
+        const barH = 5;
+        const ratio = Math.max(0, Math.min(1, king.hp / king.maxHp));
+        const bx = Math.round(king.x - barW * 0.5);
+        const by = Math.round(king.y - 88);
+
+        ctx.fillStyle = '#11131a';
+        ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+        ctx.fillStyle = '#1b1f29';
+        ctx.fillRect(bx, by, barW, barH);
+
+        ctx.fillStyle = ratio > 0.35 ? '#3a86ff' : '#e63946';
+        ctx.fillRect(bx, by, Math.round(barW * ratio), barH);
+
+        const hpLabel = `${Math.ceil(king.hp)}/${Math.ceil(king.maxHp)}`;
+        ctx.font = '700 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#11131a';
+        ctx.fillText(hpLabel, Math.round(king.x) + 1, by - 3);
+        ctx.fillStyle = '#f1faee';
+        ctx.fillText(hpLabel, Math.round(king.x), by - 4);
     }
 
     _renderMountedKingModel(ctx, x, y, facingX, time, state) {
