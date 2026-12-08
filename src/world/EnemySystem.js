@@ -31,7 +31,7 @@ export class EnemySystem {
         const spawnY = 110 + Math.random() * 550;
         const roll = Math.random();
 
-        if (progress > 0.45 && roll < 0.2) {
+        if (progress > 0.45 && roll < 0.18) {
             session.enemies.push({
                 type: 'saboteur',
                 x: spawnX,
@@ -44,11 +44,15 @@ export class EnemySystem {
                 damage: Math.round(42 * scale),
                 attackCooldown: 1.0,
                 attackTimer: 0,
+                swingTimer: 0,
+                pendingAttack: null,
+                primingTimer: 0,
+                facingX: -1,
                 coinDrop: 4,
                 crownValue: 2,
                 hitFlash: 0
             });
-        } else if (progress > 0.2 && roll < 0.42) {
+        } else if (progress > 0.22 && roll < 0.38) {
             session.enemies.push({
                 type: 'brute',
                 x: spawnX,
@@ -61,8 +65,32 @@ export class EnemySystem {
                 damage: Math.round(22 * scale),
                 attackCooldown: 1.3,
                 attackTimer: 0,
+                swingTimer: 0,
+                pendingAttack: null,
+                facingX: -1,
                 coinDrop: 6,
                 crownValue: 3,
+                hitFlash: 0
+            });
+        } else if (progress > 0.12 && roll < 0.62) {
+            session.enemies.push({
+                type: 'skeleton_archer',
+                x: spawnX,
+                y: spawnY,
+                radius: 16,
+                height: 44,
+                speed: 74 + Math.min(25, session.level * 2.5),
+                hp: Math.round(30 * scale),
+                maxHp: Math.round(30 * scale),
+                damage: Math.round(12 * scale),
+                attackRange: 235,
+                attackCooldown: 1.75,
+                attackTimer: 0.35,
+                swingTimer: 0,
+                pendingAttack: null,
+                facingX: -1,
+                coinDrop: 3,
+                crownValue: 2,
                 hitFlash: 0
             });
         } else {
@@ -78,6 +106,9 @@ export class EnemySystem {
                 damage: Math.round(10 * scale),
                 attackCooldown: 0.95,
                 attackTimer: 0,
+                swingTimer: 0,
+                pendingAttack: null,
+                facingX: -1,
                 coinDrop: 2,
                 crownValue: 1,
                 hitFlash: 0
@@ -99,9 +130,13 @@ export class EnemySystem {
             damage: Math.round(34 * scale),
             attackCooldown: 1.4,
             attackTimer: 0,
+            swingTimer: 0,
+            pendingAttack: null,
+            pendingSlam: null,
             slamTimer: 3.5,
+            facingX: -1,
             coinDrop: 25,
-            crownValue: 20 * session.level,
+            crownValue: 0,
             hitFlash: 0
         };
         session.bossRef = boss;
@@ -146,24 +181,47 @@ export class EnemySystem {
         // Mise à jour de chaque ennemi
         for (let i = enemies.length - 1; i >= 0; i--) {
             const e = enemies[i];
-            if (e.hitFlash > 0) e.hitFlash -= dt;
-            if (e.attackTimer > 0) e.attackTimer -= dt;
+            if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+            if (e.attackTimer > 0) e.attackTimer = Math.max(0, e.attackTimer - dt);
+            if (e.swingTimer > 0) e.swingTimer = Math.max(0, e.swingTimer - dt);
+
+            if (e.pendingAttack && e.swingTimer <= e.pendingAttack.hitAt) {
+                const pending = e.pendingAttack;
+                e.pendingAttack = null;
+                this._resolveEnemyPendingAttack(session, e, pending, wallRightFace);
+            }
 
             if (e.type === 'boss') {
                 e.slamTimer -= dt;
-                if (e.slamTimer <= 0) {
+                if (e.slamTimer <= 0 && !e.pendingSlam) {
                     e.slamTimer = 4.6;
-                    const aimX = Math.max(wallRightFace + 30, Math.min(e.x, king.x));
-                    const aimY = king.x > wallRightFace ? king.y : e.y;
+                    const slamDuration = 0.55;
+                    e.swingTimer = slamDuration;
+                    e.pendingSlam = { hitAt: slamDuration * 0.55 };
+
+                    const previewPos = this._pickBossSlamTarget(session, e, wallRightFace);
+                    e.facingX = previewPos.x >= e.x ? 1 : -1;
+                }
+
+                if (e.pendingSlam && e.swingTimer <= e.pendingSlam.hitAt) {
+                    e.pendingSlam = null;
+                    const slamPos = this._pickBossSlamTarget(session, e, wallRightFace);
+                    e.facingX = slamPos.x >= e.x ? 1 : -1;
+                    renderer.triggerShake(4, 0.12);
                     telegraphs.push({
-                        x: aimX,
-                        y: aimY,
+                        x: slamPos.x,
+                        y: slamPos.y,
                         radius: 105,
                         elapsed: 0,
                         duration: 1.15,
                         damage: Math.round(e.damage * 1.4)
                     });
                 }
+            }
+
+            if (e.type === 'skeleton_archer') {
+                this._updateSkeletonArcher(session, e, wallRightFace, dt);
+                continue;
             }
 
             let targetSoldier = null;
@@ -184,48 +242,55 @@ export class EnemySystem {
 
             if (e.type === 'saboteur') {
                 const wallContactX = wallRightFace + e.radius + 4;
+                if (e.primingTimer > 0) {
+                    e.primingTimer -= dt;
+                    if (e.primingTimer <= 0) {
+                        this.detonateSaboteur(session, e, i);
+                    }
+                    continue;
+                }
                 if (canHitKing || targetSoldier || e.x <= wallContactX) {
-                    this.detonateSaboteur(session, e, i);
+                    e.primingTimer = 0.24;
+                    e.swingTimer = 0.24;
                     continue;
                 }
             }
 
+            const strikeDuration = e.type === 'boss' ? 0.48 : e.type === 'brute' ? 0.44 : 0.34;
+
             if (canHitKing) {
-                if (e.attackTimer <= 0) {
+                e.facingX = king.x >= e.x ? 1 : -1;
+                if (e.attackTimer <= 0 && !e.pendingAttack) {
                     e.attackTimer = e.attackCooldown;
-                    king.hp -= e.damage;
-                    king.hitFlash = 0.12;
-                    audio.playHit(0.7);
-                    session.addFloatingText(king.x, king.y - 68, `-${e.damage}`, '#ffd166');
+                    e.swingTimer = strikeDuration;
+                    e.pendingAttack = {
+                        mode: 'king',
+                        hitAt: strikeDuration * 0.55
+                    };
                 }
             } else if (targetSoldier) {
-                if (e.attackTimer <= 0) {
+                e.facingX = targetSoldier.x >= e.x ? 1 : -1;
+                if (e.attackTimer <= 0 && !e.pendingAttack) {
                     e.attackTimer = e.attackCooldown;
-                    targetSoldier.hp -= e.damage;
-                    targetSoldier.hitFlash = 0.12;
+                    e.swingTimer = strikeDuration;
+                    e.pendingAttack = {
+                        mode: 'soldier',
+                        target: targetSoldier,
+                        hitAt: strikeDuration * 0.55
+                    };
                 }
             } else if (e.x <= wallRightFace + e.radius + 3) {
                 e.x = wallRightFace + e.radius;
-                if (e.attackTimer <= 0) {
+                e.facingX = -1;
+                if (e.attackTimer <= 0 && !e.pendingAttack) {
                     e.attackTimer = e.attackCooldown;
-                    wall.hp -= e.damage;
-                    wall.hitFlash = 0.1;
-                    audio.playHit(0.65);
-
-                    const hitGate = e.y > wall.gateTopY && e.y < wall.gateBottomY;
-                    if (hitGate) {
-                        wall.gateFlash = 0.12;
-                        session.spawnParticles(wall.x + 8, e.y, '#cfd8e3', 6);
-                    } else {
-                        session.spawnParticles(wallRightFace, e.y, '#9aa5b1', 6);
-                    }
-
-                    if (wall.thornsRatio > 0) {
-                        const thornsDmg = Math.max(1, Math.round(e.damage * wall.thornsRatio));
-                        this.damageEnemy(session, e, thornsDmg, false);
-                    }
+                    e.swingTimer = strikeDuration;
+                    e.pendingAttack = {
+                        mode: 'wall',
+                        hitAt: strikeDuration * 0.55
+                    };
                 }
-            } else {
+            } else if (!e.pendingAttack) {
                 let moveTargetX = wallRightFace + e.radius;
                 let moveTargetY = e.y;
                 if (king.x > wallRightFace && distToKing < 230) {
@@ -236,8 +301,245 @@ export class EnemySystem {
                 const dy = moveTargetY - e.y;
                 const dist = Math.hypot(dx, dy);
                 if (dist > 1) {
+                    e.facingX = dx >= 0 ? 1 : -1;
                     moveWithWallCollision(e, (dx / dist) * e.speed * dt, (dy / dist) * e.speed * dt, e.radius, wall, true);
                 }
+            }
+        }
+    }
+
+    static _pickBossSlamTarget(session, boss, wallRightFace) {
+        const { soldiers, king } = session;
+
+        let nearestSoldier = null;
+        let nearestSoldierDist = Infinity;
+        for (const s of soldiers) {
+            if (s.hp <= 0 || s.x <= wallRightFace - 4) continue;
+            const d = Math.hypot(s.x - boss.x, s.y - boss.y);
+            if (d < nearestSoldierDist) {
+                nearestSoldierDist = d;
+                nearestSoldier = s;
+            }
+        }
+
+        const distToKing = Math.hypot(king.x - boss.x, king.y - boss.y);
+        const kingIsOutsideAndClose = king.hp > 0 && king.x > wallRightFace + 12 && distToKing <= 230;
+
+        let rawX;
+        let rawY;
+
+        if (kingIsOutsideAndClose && (!nearestSoldier || distToKing <= nearestSoldierDist)) {
+            rawX = king.x;
+            rawY = king.y;
+        } else if (nearestSoldier) {
+            rawX = nearestSoldier.x;
+            rawY = nearestSoldier.y;
+        } else {
+            rawX = Math.max(wallRightFace + 36, boss.x - 90);
+            rawY = boss.y;
+        }
+
+        return {
+            x: Math.max(wallRightFace + 32, Math.min(1230, rawX)),
+            y: Math.max(105, Math.min(665, rawY))
+        };
+    }
+
+    static _resolveEnemyPendingAttack(session, e, pending, wallRightFace) {
+        const { king, soldiers, wall, arrows, audio } = session;
+
+        if (pending.mode === 'ranged') {
+            let target = pending.target;
+            let targetWall = pending.targetWall;
+            let aimX = pending.targetX;
+            let aimY = pending.targetY;
+
+            if (!targetWall) {
+                if (!target || target.hp <= 0) {
+                    const range = e.attackRange || 235;
+                    let bestDist = range;
+                    target = null;
+
+                    const dKing = Math.hypot(king.x - e.x, king.y - e.y);
+                    if (dKing <= bestDist && hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall)) {
+                        bestDist = dKing;
+                        target = king;
+                    }
+                    for (const s of soldiers) {
+                        if (s.hp <= 0 || !hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall)) continue;
+                        const d = Math.hypot(s.x - e.x, s.y - e.y);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            target = s;
+                        }
+                    }
+                    if (!target) {
+                        if (e.x - wallRightFace <= range) {
+                            targetWall = true;
+                            aimX = wallRightFace;
+                            aimY = e.y - 14;
+                        } else {
+                            return;
+                        }
+                    }
+                }
+                if (target) {
+                    aimX = target.x;
+                    aimY = target.y - 18;
+                }
+            }
+
+            e.facingX = aimX >= e.x ? 1 : -1;
+            const startX = e.x + e.facingX * 14;
+            const startY = e.y - 22;
+            const dx = aimX - startX;
+            const dy = aimY - startY;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            const arrowSpeed = 340;
+
+            arrows.push({
+                isEnemy: true,
+                target: targetWall ? null : target,
+                targetWall,
+                targetX: aimX,
+                targetY: aimY,
+                x: startX,
+                y: startY,
+                vx: (dx / len) * arrowSpeed,
+                vy: (dy / len) * arrowSpeed,
+                speed: arrowSpeed,
+                damage: e.damage
+            });
+            audio.playHit(1.35);
+            return;
+        }
+
+        if (pending.mode === 'king') {
+            const distToKing = Math.hypot(king.x - e.x, king.y - e.y);
+            if (
+                king.hp > 0 &&
+                hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall) &&
+                distToKing <= e.radius + 46
+            ) {
+                king.hp -= e.damage;
+                king.hitFlash = 0.12;
+                audio.playHit(0.7);
+                session.addFloatingText(king.x, king.y - 68, `-${e.damage}`, '#ffd166');
+            }
+            return;
+        }
+
+        if (pending.mode === 'soldier') {
+            let s = pending.target;
+            const validTarget =
+                s &&
+                s.hp > 0 &&
+                soldiers.indexOf(s) !== -1 &&
+                hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall) &&
+                Math.hypot(s.x - e.x, s.y - e.y) <= e.radius + s.radius + 44;
+
+            if (!validTarget) {
+                s = null;
+                let bestDist = e.radius + 44;
+                for (const cand of soldiers) {
+                    if (cand.hp <= 0 || !hasLineOfSightAcrossWall(e.x, e.y, cand.x, cand.y, wall)) continue;
+                    const d = Math.hypot(cand.x - e.x, cand.y - e.y);
+                    if (d <= bestDist) {
+                        bestDist = d;
+                        s = cand;
+                    }
+                }
+            }
+
+            if (s) {
+                s.hp -= e.damage;
+                s.hitFlash = 0.12;
+                audio.playHit(0.65);
+            }
+            return;
+        }
+
+        if (pending.mode === 'wall') {
+            if (e.x <= wallRightFace + e.radius + 14) {
+                wall.hp -= e.damage;
+                wall.hitFlash = 0.1;
+                audio.playHit(0.65);
+
+                const hitGate = e.y > wall.gateTopY && e.y < wall.gateBottomY;
+                if (hitGate) {
+                    wall.gateFlash = 0.12;
+                    session.spawnParticles(wall.x + 8, e.y, '#cfd8e3', 6);
+                } else {
+                    session.spawnParticles(wallRightFace, e.y, '#9aa5b1', 6);
+                }
+
+                if (wall.thornsRatio > 0) {
+                    const thornsDmg = Math.max(1, Math.round(e.damage * wall.thornsRatio));
+                    this.damageEnemy(session, e, thornsDmg, false);
+                }
+            }
+        }
+    }
+
+    static _updateSkeletonArcher(session, e, wallRightFace, dt) {
+        const { soldiers, king, wall } = session;
+        const range = e.attackRange || 235;
+
+        let target = null;
+        let targetWall = false;
+        let bestDist = range;
+
+        const distToKing = Math.hypot(king.x - e.x, king.y - e.y);
+        if (distToKing <= bestDist && hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall)) {
+            bestDist = distToKing;
+            target = king;
+        }
+
+        for (const s of soldiers) {
+            if (!hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall)) continue;
+            const d = Math.hypot(s.x - e.x, s.y - e.y);
+            if (d < bestDist) {
+                bestDist = d;
+                target = s;
+            }
+        }
+
+        const distToWall = e.x - wallRightFace;
+        if (!target && distToWall <= range) {
+            targetWall = true;
+        }
+
+        if (target || targetWall) {
+            const aimX = target ? target.x : wallRightFace;
+            const aimY = target ? target.y - 18 : e.y - 14;
+            e.facingX = aimX >= e.x ? 1 : -1;
+
+            if (e.attackTimer <= 0 && !e.pendingAttack) {
+                const swingDuration = 0.36;
+                e.attackTimer = e.attackCooldown;
+                e.swingTimer = swingDuration;
+                e.pendingAttack = {
+                    mode: 'ranged',
+                    target: targetWall ? null : target,
+                    targetWall,
+                    targetX: aimX,
+                    targetY: aimY,
+                    hitAt: swingDuration * 0.55
+                };
+            }
+        } else if (!e.pendingAttack) {
+            let moveTargetX = wallRightFace + range * 0.85;
+            let moveTargetY = e.y;
+            if (king.x > wallRightFace && distToKing < 340) {
+                moveTargetX = king.x;
+                moveTargetY = king.y;
+            }
+            const dx = moveTargetX - e.x;
+            const dy = moveTargetY - e.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 1) {
+                e.facingX = dx >= 0 ? 1 : -1;
+                moveWithWallCollision(e, (dx / dist) * e.speed * dt, (dy / dist) * e.speed * dt, e.radius, wall, true);
             }
         }
     }
@@ -255,6 +557,7 @@ export class EnemySystem {
         ) {
             king.hp -= saboteur.damage;
             king.hitFlash = 0.15;
+            session.addFloatingText(king.x, king.y - 68, `-${saboteur.damage}`, '#ffd166');
         }
         for (const s of soldiers) {
             if (
@@ -262,33 +565,183 @@ export class EnemySystem {
                 hasLineOfSightAcrossWall(saboteur.x, saboteur.y, s.x, s.y, wall)
             ) {
                 s.hp -= saboteur.damage;
+                s.hitFlash = 0.15;
             }
         }
         if (saboteur.x <= wall.x + wall.halfThickness + 45) {
             wall.hp -= saboteur.damage;
             wall.hitFlash = 0.14;
+            if (saboteur.y > wall.gateTopY && saboteur.y < wall.gateBottomY) {
+                wall.gateFlash = 0.14;
+            }
         }
         enemies.splice(index, 1);
     }
 
     static updateArrows(session, dt) {
-        const { arrows } = session;
+        const { arrows, wall, king, soldiers, enemies, audio } = session;
+        const wallRightFace = wall.x + wall.halfThickness;
+
         for (let i = arrows.length - 1; i >= 0; i--) {
             const a = arrows[i];
-            if (!a.target || a.target.hp <= 0) {
-                arrows.splice(i, 1);
+
+            // Garantit un vecteur vitesse initial même si l'arrow vient d'un autre système
+            if (a.vx === undefined || a.vy === undefined) {
+                const initX = a.target ? a.target.x : (a.targetX ?? a.x + (a.isEnemy ? -100 : 100));
+                const initY = a.target ? a.target.y - 18 : (a.targetY ?? a.y);
+                const idx = initX - a.x;
+                const idy = initY - a.y;
+                const ilen = Math.hypot(idx, idy);
+                if (ilen > 0.001) {
+                    a.vx = (idx / ilen) * a.speed;
+                    a.vy = (idy / ilen) * a.speed;
+                } else {
+                    a.vx = a.isEnemy ? -a.speed : a.speed;
+                    a.vy = 0;
+                }
+            }
+
+            if (a.isEnemy) {
+                const hasLiveTarget =
+                    !a.targetWall &&
+                    a.target &&
+                    a.target.hp > 0 &&
+                    (a.target === king || soldiers.indexOf(a.target) !== -1);
+
+                if (a.targetWall || hasLiveTarget) {
+                    const tx = a.targetWall ? a.targetX : a.target.x;
+                    const ty = a.targetWall ? a.targetY : a.target.y - 18;
+                    const dx = tx - a.x;
+                    const dy = ty - a.y;
+                    const dist = Math.hypot(dx, dy);
+
+                    if (dist > 0.001) {
+                        a.vx = (dx / dist) * a.speed;
+                        a.vy = (dy / dist) * a.speed;
+                    }
+
+                    if (!a.targetWall && a.x <= wallRightFace && (a.y <= wall.gateTopY || a.y >= wall.gateBottomY)) {
+                        session.spawnParticles(wallRightFace, a.y, '#9aa5b1', 4);
+                        arrows.splice(i, 1);
+                        continue;
+                    }
+
+                    if (dist <= 18) {
+                        if (a.targetWall) {
+                            wall.hp -= a.damage;
+                            wall.hitFlash = 0.08;
+                            audio.playHit(0.6);
+                            if (ty > wall.gateTopY && ty < wall.gateBottomY) {
+                                wall.gateFlash = 0.1;
+                                session.spawnParticles(wall.x + 8, ty, '#cfd8e3', 5);
+                            } else {
+                                session.spawnParticles(wallRightFace, ty, '#9aa5b1', 5);
+                            }
+                        } else if (a.target === king) {
+                            king.hp -= a.damage;
+                            king.hitFlash = 0.12;
+                            audio.playHit(0.7);
+                            session.addFloatingText(king.x, king.y - 68, `-${a.damage}`, '#ffd166');
+                        } else {
+                            a.target.hp -= a.damage;
+                            a.target.hitFlash = 0.12;
+                            audio.playHit(0.65);
+                        }
+                        arrows.splice(i, 1);
+                        continue;
+                    }
+                } else {
+                    // Cible morte : la flèche continue sa trajectoire en ligne droite
+                    a.target = null;
+                }
+
+                a.x += a.vx * dt;
+                a.y += a.vy * dt;
+
+                // Impact sur le mur ou un autre allié sur la trajectoire
+                if (!a.target) {
+                    if (a.x <= wallRightFace && (a.y <= wall.gateTopY || a.y >= wall.gateBottomY)) {
+                        session.spawnParticles(wallRightFace, a.y, '#9aa5b1', 4);
+                        arrows.splice(i, 1);
+                        continue;
+                    }
+                    if (king.hp > 0 && Math.hypot(king.x - a.x, (king.y - 18) - a.y) <= 22) {
+                        king.hp -= a.damage;
+                        king.hitFlash = 0.12;
+                        audio.playHit(0.7);
+                        session.addFloatingText(king.x, king.y - 68, `-${a.damage}`, '#ffd166');
+                        arrows.splice(i, 1);
+                        continue;
+                    }
+                    let hitSoldier = false;
+                    for (const s of soldiers) {
+                        if (s.hp > 0 && Math.hypot(s.x - a.x, (s.y - 18) - a.y) <= s.radius + 10) {
+                            s.hp -= a.damage;
+                            s.hitFlash = 0.12;
+                            audio.playHit(0.65);
+                            hitSoldier = true;
+                            break;
+                        }
+                    }
+                    if (hitSoldier) {
+                        arrows.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                if (a.x < -30 || a.x > 1320 || a.y < 30 || a.y > 820) {
+                    arrows.splice(i, 1);
+                }
                 continue;
             }
-            const dx = a.target.x - a.x;
-            const dy = (a.target.y - 18) - a.y;
-            const dist = Math.hypot(dx, dy);
 
-            if (dist <= 16) {
-                this.damageEnemy(session, a.target, a.damage, false);
-                arrows.splice(i, 1);
+            // Flèche alliée
+            const hasLiveEnemyTarget =
+                a.target &&
+                a.target.hp > 0 &&
+                enemies.indexOf(a.target) !== -1;
+
+            if (hasLiveEnemyTarget) {
+                const dx = a.target.x - a.x;
+                const dy = (a.target.y - 18) - a.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > 0.001) {
+                    a.vx = (dx / dist) * a.speed;
+                    a.vy = (dy / dist) * a.speed;
+                }
+
+                if (dist <= 16) {
+                    this.damageEnemy(session, a.target, a.damage, false);
+                    arrows.splice(i, 1);
+                    continue;
+                }
+
+                a.x += a.vx * dt;
+                a.y += a.vy * dt;
             } else {
-                a.x += (dx / dist) * a.speed * dt;
-                a.y += (dy / dist) * a.speed * dt;
+                // Cible morte : la flèche continue sa course et peut toucher un ennemi derrière
+                a.target = null;
+                a.x += a.vx * dt;
+                a.y += a.vy * dt;
+
+                let hitAnyEnemy = false;
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const e = enemies[j];
+                    if (e.hp > 0 && Math.hypot(e.x - a.x, (e.y - 18) - a.y) <= e.radius + 10) {
+                        this.damageEnemy(session, e, a.damage, false);
+                        hitAnyEnemy = true;
+                        break;
+                    }
+                }
+                if (hitAnyEnemy) {
+                    arrows.splice(i, 1);
+                    continue;
+                }
+            }
+
+            if (a.x < -30 || a.x > 1320 || a.y < 30 || a.y > 820) {
+                arrows.splice(i, 1);
             }
         }
     }

@@ -88,8 +88,10 @@ export class GameSession {
         EnemySystem.damageEnemy(this, enemy, amount, isKingAttack);
     }
 
-    update(dt, input) {
+    update(rawDt, input) {
         if (this.isOver) return;
+
+        const dt = Math.min(rawDt, 0.1);
 
         this.audio.syncMuteState();
         this.renderer.update(dt);
@@ -137,7 +139,7 @@ export class GameSession {
             const dy = this.king.y - coin.y;
             const dist = Math.hypot(dx, dy);
 
-            if (dist < this.king.magnetRadius) {
+            if (dist > 0.001 && dist < this.king.magnetRadius) {
                 const pull = 510 * dt;
                 coin.x += (dx / dist) * pull;
                 coin.y += (dy / dist) * pull;
