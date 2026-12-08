@@ -1,32 +1,28 @@
 import { i18n } from '../i18n/locales.js';
 import { SoldierSystem } from './SoldierSystem.js';
-import { EnemySystem } from './EnemySystem.js';
 
 export const BUILDING_DEFS = [
-    { id: 'mine', baseCost: 20, color: '#ffd166', icon: '⛏' },
-    { id: 'barracks', baseCost: 25, color: '#4ea8de', icon: '⚔' },
-    { id: 'tower', baseCost: 25, color: '#90e0ef', icon: '🏹' },
-    { id: 'mason', baseCost: 20, color: '#52b788', icon: '🧱' }
+    { id: 'barracks', unitType: 'swordsman', baseCost: 20, color: '#4ea8de', icon: '⚔' },
+    { id: 'archery', unitType: 'archer', baseCost: 25, color: '#90e0ef', icon: '🏹' },
+    { id: 'stable', unitType: 'cavalry', baseCost: 30, color: '#ffd166', icon: '🐎' },
+    { id: 'citadel', unitType: 'tank', baseCost: 35, color: '#e07a5f', icon: '🛡' },
+    { id: 'mason', unitType: 'builder', baseCost: 20, color: '#52b788', icon: '🔨' }
 ];
 
 // 16 emplacements (grille 4x4 symétrique, allée centrale y = 380 dégagée)
 const PLOT_POSITIONS = [
-    // Colonne 1 (proche muraille)
     { x: 370, y: 270 },
     { x: 370, y: 490 },
     { x: 370, y: 160 },
     { x: 370, y: 600 },
-    // Colonne 2
     { x: 275, y: 270 },
     { x: 275, y: 490 },
     { x: 275, y: 160 },
     { x: 275, y: 600 },
-    // Colonne 3
     { x: 180, y: 270 },
     { x: 180, y: 490 },
     { x: 180, y: 160 },
     { x: 180, y: 600 },
-    // Colonne 4 (arrière du village)
     { x: 85, y: 270 },
     { x: 85, y: 490 },
     { x: 85, y: 160 },
@@ -64,25 +60,23 @@ export class BuildingSystem {
         if (!plot || !plot.unlocked || !plot.hovered) return [];
 
         if (!plot.building) {
-            const offsets = [
-                { dx: 0, dy: -56 },
-                { dx: 62, dy: 0 },
-                { dx: 0, dy: 56 },
-                { dx: -62, dy: 0 }
-            ];
-            return BUILDING_DEFS.map((def, idx) => ({
-                action: 'build',
-                type: def.id,
-                icon: def.icon,
-                label: '',
-                color: def.color,
-                cost: def.baseCost,
-                costText: `${def.baseCost}●`,
-                affordable: session.coins >= def.baseCost,
-                x: plot.x + offsets[idx].dx,
-                y: plot.y + offsets[idx].dy,
-                radius: 22
-            }));
+            const wheelRadius = 56;
+            return BUILDING_DEFS.map((def, idx) => {
+                const angle = -Math.PI * 0.5 + (idx * Math.PI * 2) / BUILDING_DEFS.length;
+                return {
+                    action: 'build',
+                    type: def.id,
+                    icon: def.icon,
+                    label: '',
+                    color: def.color,
+                    cost: def.baseCost,
+                    costText: `${def.baseCost}●`,
+                    affordable: session.coins >= def.baseCost,
+                    x: plot.x + Math.cos(angle) * wheelRadius,
+                    y: plot.y + Math.sin(angle) * wheelRadius,
+                    radius: 20
+                };
+            });
         }
 
         const b = plot.building;
@@ -108,7 +102,7 @@ export class BuildingSystem {
                 action: 'upgrade',
                 type: b.type,
                 icon: '⬆',
-                label: i18n.t('actionUpgrade'),
+                label: `+1 ${i18n.t('spawnUnitShort')}`,
                 color: isMax ? '#52b788' : '#90e0ef',
                 cost: upgradeCost,
                 costText: isMax ? i18n.t('maxLvl') : `${upgradeCost}●`,
@@ -151,12 +145,11 @@ export class BuildingSystem {
         plot.building = {
             type: typeId,
             level: 1,
-            timer: 0,
             popAnim: 1.0
         };
         session.audio.playBuild();
         session.spawnParticles(plot.x, plot.y, '#ffd166', 14);
-        session.addFloatingText(plot.x, plot.y - 48, `${i18n.t(`bld_${typeId}`)} Lv.1`, '#ffd166');
+        session.addFloatingText(plot.x, plot.y - 48, `${i18n.t(`bld_${typeId}`)} (x1)`, '#ffd166');
         return true;
     }
 
@@ -174,7 +167,7 @@ export class BuildingSystem {
         b.popAnim = 1.0;
         session.audio.playBuild();
         session.spawnParticles(plot.x, plot.y, '#90e0ef', 16);
-        session.addFloatingText(plot.x, plot.y - 50, `${i18n.t(`bld_${b.type}`)} Lv.${nextLvl}!`, '#90e0ef');
+        session.addFloatingText(plot.x, plot.y - 50, `${i18n.t(`bld_${b.type}`)} (x${nextLvl})!`, '#90e0ef');
         return true;
     }
 
@@ -193,59 +186,71 @@ export class BuildingSystem {
     }
 
     static update(session, dt) {
+        let hasActiveBuilding = false;
+
         for (const plot of session.plots) {
             if (!plot.unlocked) continue;
             plot.hovered = Math.hypot(session.king.x - plot.x, session.king.y - plot.y) <= plot.radius + 6;
 
-            if (plot.building && plot.building.popAnim > 0) {
-                plot.building.popAnim = Math.max(0, plot.building.popAnim - dt * 3.5);
+            if (plot.building) {
+                hasActiveBuilding = true;
+                if (plot.building.popAnim > 0) {
+                    plot.building.popAnim = Math.max(0, plot.building.popAnim - dt * 3.5);
+                }
             }
+        }
 
+        if (!hasActiveBuilding) {
+            session.unitSpawnTimer = Math.min(session.unitSpawnTimer, session.unitSpawnInterval * 0.7);
+            return;
+        }
+
+        session.unitSpawnTimer += dt;
+        if (session.unitSpawnTimer >= session.unitSpawnInterval) {
+            session.unitSpawnTimer -= session.unitSpawnInterval;
+            this._spawnAllBuildingsWave(session);
+        }
+    }
+
+    static _spawnAllBuildingsWave(session) {
+        let spawnedAny = false;
+
+        for (const plot of session.plots) {
+            if (!plot.unlocked || !plot.building) continue;
             const b = plot.building;
-            if (!b) continue;
-            b.timer += dt;
+            const def = BUILDING_DEFS.find((d) => d.id === b.type);
+            if (!def) continue;
 
-            if (b.type === 'mine') {
-                if (b.timer >= 3.0) {
-                    b.timer -= 3.0;
-                    const gain = 6 + (b.level - 1) * 5;
-                    session.coins += gain;
-                    session.audio.playCoin(session.coinCombo++);
-                    session.addFloatingText(plot.x, plot.y - 46, `+${gain}`, '#ffd166');
+            // Niveau du bâtiment = nombre d'unités générées à chaque vague (+1 par niveau)
+            const spawnCount = b.level;
+
+            if (def.unitType === 'builder') {
+                const activeBuilders = session.builders.filter((u) => u.plotIndex === plot.index).length;
+                const maxBuilders = b.level * 2;
+                const toSpawn = Math.min(spawnCount, Math.max(0, maxBuilders - activeBuilders));
+                for (let n = 0; n < toSpawn; n++) {
+                    const offsetY = (n - (toSpawn - 1) * 0.5) * 18;
+                    SoldierSystem.spawnBuilder(session, plot.index, plot.x + 22, plot.y + offsetY);
+                    spawnedAny = true;
                 }
-            } else if (b.type === 'barracks') {
-                const interval = Math.max(2.6, 6.2 - (b.level - 1) * 0.4);
-                const ownedSoldiers = session.soldiers.filter((s) => s.plotIndex === plot.index).length;
-                if (b.timer >= interval && ownedSoldiers < 3) {
-                    b.timer = 0;
-                    SoldierSystem.spawnSoldier(session, plot.index, plot.x + 24, plot.y, b.level);
-                }
-            } else if (b.type === 'tower') {
-                const interval = Math.max(0.38, 1.25 - (b.level - 1) * 0.09);
-                if (b.timer >= interval) {
-                    const target = EnemySystem.findNearestEnemy(session, plot.x, plot.y, 720, false);
-                    if (target) {
-                        b.timer = 0;
-                        session.audio.playArrowShoot();
-                        session.arrows.push({
-                            x: plot.x,
-                            y: plot.y - 52,
-                            target,
-                            speed: 580,
-                            damage: 18 + (b.level - 1) * 12,
-                            isFire: b.level >= 3
-                        });
-                    }
-                }
-            } else if (b.type === 'mason') {
-                if (b.timer >= 3.5 && session.wall.hp < session.wall.maxHp) {
-                    b.timer -= 3.5;
-                    const repair = 28 + (b.level - 1) * 20;
-                    session.wall.hp = Math.min(session.wall.maxHp, session.wall.hp + repair);
-                    session.spawnParticles(session.wall.x, 380, '#52b788', 8);
-                    session.addFloatingText(session.wall.x - 20, 290, `+${repair}`, '#52b788');
+            } else {
+                const activeSoldiers = session.soldiers.filter((u) => u.plotIndex === plot.index).length;
+                const maxSoldiers = b.level * 4;
+                const toSpawn = Math.min(spawnCount, Math.max(0, maxSoldiers - activeSoldiers));
+                for (let n = 0; n < toSpawn; n++) {
+                    const offsetY = (n - (toSpawn - 1) * 0.5) * 16;
+                    SoldierSystem.spawnUnit(session, def.unitType, plot.index, plot.x + 22, plot.y + offsetY);
+                    spawnedAny = true;
                 }
             }
+
+            if (spawnedAny) {
+                b.popAnim = 0.65;
+            }
+        }
+
+        if (spawnedAny) {
+            session.audio.playBuild();
         }
     }
 }

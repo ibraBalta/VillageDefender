@@ -53,11 +53,15 @@ export class GameSession {
             gateFlash: 0
         };
 
+        this.unitSpawnInterval = 6.0;
+        this.unitSpawnTimer = 4.2;
+
         this.maxBuildingLevel = stats.maxBuildingLevel;
         this.plots = BuildingSystem.createPlots(stats.unlockedPlots);
         this.king = KingController.create(stats);
 
         this.soldiers = [];
+        this.builders = [];
         this.enemies = [];
         this.arrows = [];
         this.coinsOnGround = [];
@@ -68,7 +72,6 @@ export class GameSession {
         this.scars = [];
     }
 
-    // Façades conservées pour Renderer25D, input et DevTools
     getBuildingCost(typeId, nextLevel = 1) {
         return BuildingSystem.getBuildingCost(typeId, nextLevel);
     }

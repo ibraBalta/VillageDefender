@@ -1,29 +1,148 @@
 import { moveWithWallCollision, hasLineOfSightAcrossWall } from './physics.js';
 
 export class SoldierSystem {
-    static spawnSoldier(session, plotIndex, x, y, buildingLevel) {
-        const laneIndex = (plotIndex * 2 + session.soldiers.length) % 5;
-        const laneY = 125 + laneIndex * 128 + (Math.random() - 0.5) * 24;
+    static spawnUnit(session, unitType, plotIndex, x, y) {
+        const stats = session.meta.getComputedStats();
+        const laneIndex = (plotIndex * 2 + session.soldiers.length) % 6;
+        const laneY = 115 + laneIndex * 105 + (Math.random() - 0.5) * 20;
+        const clampedLaneY = Math.max(105, Math.min(665, laneY));
 
+        if (unitType === 'archer') {
+            session.soldiers.push({
+                unitType: 'archer',
+                plotIndex,
+                slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
+                x,
+                y,
+                radius: 11,
+                guardX: session.wall.x + 78 + (plotIndex % 3) * 16,
+                guardY: clampedLaneY,
+                speed: 170,
+                hp: stats.archerHp,
+                maxHp: stats.archerHp,
+                lastKnownHp: stats.archerHp,
+                armor: 0,
+                damage: stats.archerDamage,
+                range: 310,
+                attackCooldown: stats.archerCooldown,
+                attackTimer: 0.25,
+                swingTimer: 0,
+                retargetTimer: 0,
+                target: null,
+                facingX: 1,
+                hitFlash: 0
+            });
+            return;
+        }
+
+        if (unitType === 'cavalry') {
+            session.soldiers.push({
+                unitType: 'cavalry',
+                plotIndex,
+                slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
+                x,
+                y,
+                radius: 14,
+                guardX: session.wall.x + 225 + (plotIndex % 3) * 24,
+                guardY: clampedLaneY,
+                speed: stats.cavalrySpeed,
+                hp: stats.cavalryHp,
+                maxHp: stats.cavalryHp,
+                lastKnownHp: stats.cavalryHp,
+                armor: 0.1,
+                damage: stats.cavalryDamage,
+                chargeReady: true,
+                chargeTimer: 0,
+                attackCooldown: 0.78,
+                attackTimer: 0,
+                swingTimer: 0,
+                retargetTimer: 0,
+                target: null,
+                facingX: 1,
+                hitFlash: 0
+            });
+            return;
+        }
+
+        if (unitType === 'tank') {
+            session.soldiers.push({
+                unitType: 'tank',
+                plotIndex,
+                slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
+                x,
+                y,
+                radius: 16,
+                guardX: session.wall.x + 125 + (plotIndex % 2) * 22,
+                guardY: clampedLaneY,
+                speed: 130,
+                hp: stats.tankHp,
+                maxHp: stats.tankHp,
+                lastKnownHp: stats.tankHp,
+                armor: stats.tankArmor,
+                damage: stats.tankDamage,
+                cleaveRadius: 68,
+                attackCooldown: 1.05,
+                attackTimer: 0,
+                swingTimer: 0,
+                retargetTimer: 0,
+                target: null,
+                facingX: 1,
+                hitFlash: 0
+            });
+            return;
+        }
+
+        // Default: 'swordsman' (Corps à corps basique)
         session.soldiers.push({
+            unitType: 'swordsman',
             plotIndex,
             slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
             x,
             y,
             radius: 12,
-            guardX: session.wall.x + 175 + (plotIndex % 3) * 28 + (Math.random() - 0.5) * 20,
-            guardY: Math.max(110, Math.min(660, laneY)),
-            speed: 175,
-            hp: 75 + (buildingLevel - 1) * 35,
-            maxHp: 75 + (buildingLevel - 1) * 35,
-            damage: 16 + (buildingLevel - 1) * 9,
-            attackCooldown: 0.72,
+            guardX: session.wall.x + 170 + (plotIndex % 3) * 24,
+            guardY: clampedLaneY,
+            speed: 180,
+            hp: stats.swordsmanHp,
+            maxHp: stats.swordsmanHp,
+            lastKnownHp: stats.swordsmanHp,
+            armor: 0,
+            damage: stats.swordsmanDamage,
+            attackCooldown: 0.65,
             attackTimer: 0,
             swingTimer: 0,
             retargetTimer: 0,
             target: null,
             facingX: 1,
             hitFlash: 0
+        });
+    }
+
+    static spawnBuilder(session, plotIndex, x, y) {
+        const stats = session.meta.getComputedStats();
+        const wallLeftFace = session.wall.x - session.wall.halfThickness;
+        const slot = (plotIndex * 3 + session.builders.length) % 8;
+
+        // Répartition nord et sud le long de la face protégée de la muraille (sans bloquer la porte)
+        const isNorth = slot % 2 === 0;
+        const bandIndex = Math.floor(slot / 2);
+        const targetY = isNorth
+            ? Math.max(95, session.wall.gateTopY - 26 - bandIndex * 54)
+            : Math.min(675, session.wall.gateBottomY + 26 + bandIndex * 54);
+
+        session.builders.push({
+            plotIndex,
+            x,
+            y,
+            radius: 11,
+            targetX: wallLeftFace - 16,
+            targetY,
+            speed: stats.builderSpeed,
+            repairAmount: stats.builderRepair,
+            repairCooldown: stats.builderCooldown,
+            repairTimer: 0.5,
+            swingTimer: 0,
+            facingX: 1
         });
     }
 
@@ -46,13 +165,15 @@ export class SoldierSystem {
                 score += 120;
             }
 
-            if (e.type === 'saboteur') {
+            if (soldier.unitType === 'cavalry' && (e.type === 'saboteur' || e.type === 'boss')) {
+                score += 150;
+            } else if (e.type === 'saboteur') {
                 score += 95;
             }
 
             const assigned = targetCounts.get(e) || 0;
             const effectiveAssigned = soldier.target === e ? Math.max(0, assigned - 1) : assigned;
-            score -= effectiveAssigned * 85;
+            score -= effectiveAssigned * (soldier.unitType === 'archer' ? 35 : 85);
 
             if (soldier.target === e) {
                 score += 65;
@@ -68,6 +189,49 @@ export class SoldierSystem {
     }
 
     static update(session, dt) {
+        this._updateBuilders(session, dt);
+        this._updateCombatSoldiers(session, dt);
+    }
+
+    static _updateBuilders(session, dt) {
+        const { builders, wall } = session;
+        const wallLeftFace = wall.x - wall.halfThickness;
+
+        for (const b of builders) {
+            if (b.repairTimer > 0) b.repairTimer -= dt;
+            if (b.swingTimer > 0) b.swingTimer -= dt;
+
+            const dx = b.targetX - b.x;
+            const dy = b.targetY - b.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > 6) {
+                const vx = (dx / dist) * b.speed;
+                const vy = (dy / dist) * b.speed;
+                moveWithWallCollision(b, vx * dt, vy * dt, b.radius, wall, false);
+                if (Math.abs(vx) > 8) {
+                    b.facingX = vx > 0 ? 1 : -1;
+                }
+            } else {
+                b.facingX = 1;
+            }
+
+            // Maintient strictement le constructeur du côté protégé de la muraille
+            if (b.x > wallLeftFace - b.radius) {
+                b.x = wallLeftFace - b.radius;
+            }
+
+            if (dist <= 26 && b.repairTimer <= 0 && wall.hp < wall.maxHp) {
+                b.repairTimer = b.repairCooldown;
+                b.swingTimer = 0.28;
+                wall.hp = Math.min(wall.maxHp, wall.hp + b.repairAmount);
+                session.spawnParticles(wallLeftFace, b.y - 12, '#52b788', 6);
+                session.addFloatingText(wallLeftFace - 14, b.y - 34, `+${Math.round(b.repairAmount)}`, '#52b788');
+            }
+        }
+    }
+
+    static _updateCombatSoldiers(session, dt) {
         const { soldiers, enemies, wall } = session;
         const wallRightFace = wall.x + wall.halfThickness;
         const gateMidY = (wall.gateTopY + wall.gateBottomY) * 0.5;
@@ -81,6 +245,13 @@ export class SoldierSystem {
 
         for (let i = soldiers.length - 1; i >= 0; i--) {
             const s = soldiers[i];
+
+            // Application de la réduction d'armure (ex. Tank)
+            if (s.armor > 0 && s.hp < s.lastKnownHp) {
+                const rawDmg = s.lastKnownHp - s.hp;
+                s.hp += rawDmg * s.armor;
+            }
+
             if (s.hitFlash > 0) s.hitFlash -= dt;
             if (s.attackTimer > 0) s.attackTimer -= dt;
             if (s.swingTimer > 0) s.swingTimer -= dt;
@@ -120,14 +291,21 @@ export class SoldierSystem {
             } else if (s.target) {
                 const t = s.target;
                 const flankOffsetY = ((s.slotSeed % 3) - 1) * 14;
-                const isHuggingWall = t.x <= wallRightFace + t.radius + 24;
 
-                if (isHuggingWall) {
-                    destX = Math.max(wallRightFace + s.radius + 6, t.x + t.radius + 10);
-                    destY = Math.max(100, Math.min(678, t.y + flankOffsetY));
+                if (s.unitType === 'archer') {
+                    // L'archer reste en arrière derrière la ligne de mêlée (entre le mur et s.range - 30)
+                    const desiredX = Math.max(wallRightFace + 28, Math.min(s.guardX, t.x - (s.range - 35)));
+                    destX = desiredX;
+                    destY = Math.max(100, Math.min(678, s.guardY * 0.6 + t.y * 0.4 + flankOffsetY));
                 } else {
-                    destX = Math.max(wallRightFace + s.radius + 6, t.x - t.radius - 14);
-                    destY = Math.max(100, Math.min(678, t.y + flankOffsetY * 0.5));
+                    const isHuggingWall = t.x <= wallRightFace + t.radius + 24;
+                    if (isHuggingWall) {
+                        destX = Math.max(wallRightFace + s.radius + 6, t.x + t.radius + 10);
+                        destY = Math.max(100, Math.min(678, t.y + flankOffsetY));
+                    } else {
+                        destX = Math.max(wallRightFace + s.radius + 6, t.x - t.radius - 14);
+                        destY = Math.max(100, Math.min(678, t.y + flankOffsetY * 0.5));
+                    }
                 }
             }
 
@@ -142,48 +320,138 @@ export class SoldierSystem {
                 if (Math.abs(vx) > 14) {
                     s.facingX = vx > 0 ? 1 : -1;
                 }
-            }
-
-            // Frappe la cible prioritaire ou tout ennemi au contact
-            let strikeTarget = null;
-            let bestMeleeDist = Infinity;
-
-            for (const e of enemies) {
-                if (e.hp <= 0) continue;
-                if (!hasLineOfSightAcrossWall(s.x, s.y, e.x, e.y, wall)) continue;
-                const d = Math.hypot(e.x - s.x, e.y - s.y);
-                if (d <= e.radius + 42) {
-                    const effectiveDist = e === s.target ? d - 20 : d;
-                    if (effectiveDist < bestMeleeDist) {
-                        bestMeleeDist = effectiveDist;
-                        strikeTarget = e;
+                if (s.unitType === 'cavalry') {
+                    s.chargeTimer += dt;
+                    if (s.chargeTimer >= 1.2) {
+                        s.chargeReady = true;
                     }
                 }
             }
 
-            if (strikeTarget && s.attackTimer <= 0) {
-                s.attackTimer = s.attackCooldown;
-                s.swingTimer = 0.2;
-                const angle = Math.atan2(strikeTarget.y - s.y, strikeTarget.x - s.x);
-                if (Math.abs(strikeTarget.x - s.x) > 3) {
-                    s.facingX = strikeTarget.x >= s.x ? 1 : -1;
-                }
-
-                session.slashes.push({
-                    x: s.x,
-                    y: s.y,
-                    angle,
-                    radius: 44,
-                    alpha: 0.75
-                });
-
-                session._damageEnemy(strikeTarget, s.damage, false);
+            // Combat selon la spécialité de l'unité
+            if (s.unitType === 'archer') {
+                this._updateArcherCombat(session, s);
+            } else {
+                this._updateMeleeCombat(session, s);
             }
+
+            s.lastKnownHp = s.hp;
 
             if (s.hp <= 0) {
                 session.spawnParticles(s.x, s.y, '#90e0ef', 10);
                 soldiers.splice(i, 1);
             }
+        }
+    }
+
+    static _updateArcherCombat(session, s) {
+        const { enemies, wall } = session;
+        if (s.attackTimer > 0) return;
+
+        let bestTarget = null;
+        let bestDist = Infinity;
+
+        for (const e of enemies) {
+            if (e.hp <= 0 || e.x < wall.x - 4) continue;
+            const d = Math.hypot(e.x - s.x, e.y - s.y);
+            if (d <= s.range + e.radius) {
+                const scoreDist = e === s.target ? d - 40 : d;
+                if (scoreDist < bestDist) {
+                    bestDist = scoreDist;
+                    bestTarget = e;
+                }
+            }
+        }
+
+        if (bestTarget) {
+            s.attackTimer = s.attackCooldown;
+            s.swingTimer = 0.18;
+            s.facingX = bestTarget.x >= s.x ? 1 : -1;
+            session.audio.playArrowShoot();
+            session.arrows.push({
+                x: s.x + s.facingX * 10,
+                y: s.y - 22,
+                target: bestTarget,
+                speed: 560,
+                damage: s.damage,
+                isFire: false
+            });
+        }
+    }
+
+    static _updateMeleeCombat(session, s) {
+        const { enemies, wall } = session;
+        if (s.attackTimer > 0) return;
+
+        let strikeTarget = null;
+        let bestMeleeDist = Infinity;
+
+        for (const e of enemies) {
+            if (e.hp <= 0) continue;
+            if (!hasLineOfSightAcrossWall(s.x, s.y, e.x, e.y, wall)) continue;
+            const d = Math.hypot(e.x - s.x, e.y - s.y);
+            if (d <= e.radius + 42) {
+                const effectiveDist = e === s.target ? d - 20 : d;
+                if (effectiveDist < bestMeleeDist) {
+                    bestMeleeDist = effectiveDist;
+                    strikeTarget = e;
+                }
+            }
+        }
+
+        if (!strikeTarget) return;
+
+        s.attackTimer = s.attackCooldown;
+        s.swingTimer = 0.22;
+        const angle = Math.atan2(strikeTarget.y - s.y, strikeTarget.x - s.x);
+        if (Math.abs(strikeTarget.x - s.x) > 3) {
+            s.facingX = strikeTarget.x >= s.x ? 1 : -1;
+        }
+
+        if (s.unitType === 'cavalry') {
+            const isCharge = s.chargeReady;
+            const dmg = isCharge ? Math.round(s.damage * 2.0) : s.damage;
+            s.chargeReady = false;
+            s.chargeTimer = 0;
+
+            session.slashes.push({
+                x: s.x,
+                y: s.y,
+                angle,
+                radius: isCharge ? 54 : 44,
+                alpha: isCharge ? 0.95 : 0.75
+            });
+            if (isCharge) {
+                session.spawnParticles(strikeTarget.x, strikeTarget.y, '#ffd166', 8);
+            }
+            session._damageEnemy(strikeTarget, dmg, false);
+        } else if (s.unitType === 'tank') {
+            // Frappe lourde en zone (cleave)
+            session.slashes.push({
+                x: s.x,
+                y: s.y,
+                angle,
+                radius: s.cleaveRadius,
+                alpha: 0.85
+            });
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (e.hp <= 0) continue;
+                if (!hasLineOfSightAcrossWall(s.x, s.y, e.x, e.y, wall)) continue;
+                if (Math.hypot(e.x - s.x, e.y - s.y) <= e.radius + s.cleaveRadius) {
+                    session._damageEnemy(e, s.damage, false);
+                }
+            }
+        } else {
+            // Fantassin basique
+            session.slashes.push({
+                x: s.x,
+                y: s.y,
+                angle,
+                radius: 44,
+                alpha: 0.75
+            });
+            session._damageEnemy(strikeTarget, s.damage, false);
         }
     }
 }

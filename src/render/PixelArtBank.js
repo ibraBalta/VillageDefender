@@ -28,39 +28,8 @@ const PALETTE = {
 };
 
 const SPRITE_GRIDS = {
-    king_0: [
-        '....kkkk....',
-        '...kgGgGk...',
-        '...kggggk...',
-        '...kffffk...',
-        '..rkfkfkfr..',
-        '.rrkffffkrr.',
-        'rr.kBBBBk.rr',
-        'rrkBggggBkrr',
-        'rrkBBBBBBkrr',
-        'rrkBggggBkrr',
-        '.rkBBBBBBkr.',
-        '..kDDDDDDk..',
-        '..kDD..DDk..',
-        '..kdk..kdk..'
-    ],
-    king_1: [
-        '............',
-        '....kkkk....',
-        '...kgGgGk...',
-        '...kggggk...',
-        '...kffffk...',
-        '.rrkfkfkfrr.',
-        'rr.kBBBBk.rr',
-        'rrkBggggBkrr',
-        'rrkBBBBBBkrr',
-        '.rkBggggBkr.',
-        '..kBBBBBBk..',
-        '..kDDDDDDk..',
-        '.kdk....kdk.',
-        '.kk......kk.'
-    ],
-    soldier_0: [
+    // 1. Fantassin (Corps à corps basique)
+    swordsman_0: [
         '....kkkk....',
         '...kssssk...',
         '...kswwsk...',
@@ -75,7 +44,7 @@ const SPRITE_GRIDS = {
         '..kDD.DDk...',
         '..kdk.kdk...'
     ],
-    soldier_1: [
+    swordsman_1: [
         '............',
         '....kkkk....',
         '...kssssk...',
@@ -90,6 +59,121 @@ const SPRITE_GRIDS = {
         '.kdk...kdk..',
         '.kk.....kk..'
     ],
+    // 2. Archer (Distance)
+    archer_0: [
+        '....kkkk....',
+        '...kMMMMk...',
+        '..kMmmmmMk..',
+        '...kffffk...',
+        '...kfkkfk...',
+        '..kMMMMMMk..',
+        '..kMggggMk..',
+        '..kMMMMMMk..',
+        '..kttttttk..',
+        '..kDD..DDk..',
+        '..kTk..kTk..'
+    ],
+    archer_1: [
+        '............',
+        '....kkkk....',
+        '...kMMMMk...',
+        '..kMmmmmMk..',
+        '...kffffk...',
+        '...kfkkfk...',
+        '..kMMMMMMk..',
+        '..kMggggMk..',
+        '..kttttttk..',
+        '.kDk....kDk.',
+        '.kk......kk.'
+    ],
+    // 3. Cavalerie (Charge rapide)
+    cavalry_0: [
+        '......kkkk......',
+        '.....kssssk.....',
+        '.....kffffk.....',
+        '....kBBBBBBk....',
+        '....kBggggBk..kk',
+        '.kkkkkkkkkkkkkfk',
+        'ktttttttttttttFk',
+        'kttGGGGtttttttFk',
+        'kttttttttttttkk.',
+        '.kttttttttttk...',
+        '.kTk.kTk.kTk.kTk',
+        '.kk..kk..kk..kk.'
+    ],
+    cavalry_1: [
+        '................',
+        '......kkkk......',
+        '.....kssssk.....',
+        '.....kffffk.....',
+        '....kBBBBBBk....',
+        '....kBggggBk..kk',
+        '.kkkkkkkkkkkkkfk',
+        'ktttttttttttttFk',
+        'kttGGGGtttttttFk',
+        '.ktttttttttttk..',
+        'kTk...kTk.kTk.kT',
+        'kk....kk..kk..kk'
+    ],
+    // 4. Tank (Bouclier lourd & zone)
+    tank_0: [
+        '...kkkkkkkk...',
+        '..kddddddddk..',
+        '..kdggggggdk..',
+        '..kddffffddk..',
+        '.kddddddddddk.',
+        'kssddddddddddk',
+        'kwwsdddddddddk',
+        'kggsdddddddddk',
+        'kwwsdddddddddk',
+        'kssddddddddddk',
+        '.kDDDDDDDDDDk.',
+        '.kDDD....DDDk.',
+        '.kkkk....kkkk.'
+    ],
+    tank_1: [
+        '..............',
+        '...kkkkkkkk...',
+        '..kddddddddk..',
+        '..kdggggggdk..',
+        '..kddffffddk..',
+        '.kddddddddddk.',
+        'kssddddddddddk',
+        'kwwsdddddddddk',
+        'kggsdddddddddk',
+        'kssddddddddddk',
+        '.kDDDDDDDDDDk.',
+        'kDDk......kDDk',
+        'kkk........kkk'
+    ],
+    // 5. Constructeur (Réparateur côté village)
+    builder_0: [
+        '....kkkk....',
+        '...kggggk...',
+        '..kggggggk..',
+        '...kffffk...',
+        '...kfkkfk...',
+        '..kTTTTTTk..',
+        '..kTggggTk..',
+        '..kTTTTTTk..',
+        '..kDDDDDDk..',
+        '..kDD..DDk..',
+        '..kTk..kTk..'
+    ],
+    builder_1: [
+        '............',
+        '....kkkk....',
+        '...kggggk...',
+        '..kggggggk..',
+        '...kffffk...',
+        '...kfkkfk...',
+        '..kTTTTTTk..',
+        '..kTggggTk..',
+        '..kDDDDDDk..',
+        '.kDk....kDk.',
+        '.kk......kk.'
+    ],
+    // Ennemis
     goblin_0: [
         '............',
         '...kkkkkk...',
@@ -214,28 +298,13 @@ const SPRITE_GRIDS = {
         '.kkkk......kkkk.',
         '................'
     ],
-    // Bâtiments (20x20)
-    bld_mine: [
-        '.....kkkkkkkkkk.....',
-        '...kkTTTTTTTTTTkk...',
-        '..kTTttttttttttTTk..',
-        '.kTTtDDDDDDDDDDtTTk.',
-        '.kTtDDkkkkkkkkDDtTk.',
-        'kTTDkk........kkDTTk',
-        'kTtDk...gggg...kDtTk',
-        'kTtDk..gGGGGg..kDtTk',
-        'kTtDk..gggggg..kDtTk',
-        'kTtDk..gGGGGg..kDtTk',
-        'kTTDkkkkkkkkkkkkDTTk',
-        'kTTTTTTTTTTTTTTTTTTk',
-        '.kkkkkkkkkkkkkkkkkk.'
-    ],
+    // Bâtiments (5 bâtiments : 4 unités militaires + 1 atelier de maçon)
     bld_barracks: [
         '.........kk.........',
-        '.......kkRRkk.......',
-        '.....kkRRRRRRkk.....',
-        '...kkRRRRRRRRRRkk...',
-        '.kkRRRRRRRRRRRRRRkk.',
+        '.......kkBBkk.......',
+        '.....kkBBBBBBkk.....',
+        '...kkBBBBBBBBBBkk...',
+        '.kkBBBBBBBBBBBBBBkk.',
         'kTTTTTTTTTTTTTTTTTTk',
         'kTttTssTTTTTTssTttTk',
         'kTttTsgsTTTTsgsTttTk',
@@ -246,23 +315,49 @@ const SPRITE_GRIDS = {
         'kTTTTTkDDDDDDkTTTTTk',
         '.kkkkkkkkkkkkkkkkkk.'
     ],
-    bld_tower: [
+    bld_archery: [
+        '.........kk.........',
+        '.......kkMMkk.......',
+        '.....kkMMMMMMkk.....',
+        '...kkMMMMMMMMMMkk...',
+        '.kkMMMMMMMMMMMMMMkk.',
+        'kTTTTTTTTTTTTTTTTTTk',
+        'kTttTwwTTTTTTwwTttTk',
+        'kTttTwrwTTTTwrwTttTk',
+        'kTttTwwTTTTTTwwTttTk',
+        'kTTTTTTkkkkkkTTTTTTk',
+        'kTTTTTkkDDDDkkTTTTTk',
+        'kTTTTTkDDDDDDkTTTTTk',
+        'kTTTTTkDDDDDDkTTTTTk',
+        '.kkkkkkkkkkkkkkkkkk.'
+    ],
+    bld_stable: [
+        '....kkkkkkkkkkkk....',
+        '..kkGGGGGGGGGGGGkk..',
+        '.kGGggggggggggggGGk.',
+        'kGGggggggggggggggGGk',
+        'kTTTTTTTTTTTTTTTTTTk',
+        'kTttTkkkkkkkkkkTttTk',
+        'kTttTkDDDDDDDDkTttTk',
+        'kTttTkDDggggDDkTttTk',
+        'kTTTTkDDDDDDDDkTTTTk',
+        'kTTTTkDDDDDDDDkTTTTk',
+        'kTTTTkDDDDDDDDkTTTTk',
+        '.kkkkkkkkkkkkkkkkkk.'
+    ],
+    bld_citadel: [
         '....kk...kk...kk....',
-        '....ksk.kssk.ksk....',
-        '....kssssssssssk....',
+        '....kdk.kddk.kdk....',
         '....kddddddddddk....',
-        '.....kddddddddk.....',
-        '.....kddkkkkddk.....',
-        '.....kddk..kddk.....',
-        '.....kddk..kddk.....',
-        '.....kddkkkkddk.....',
-        '.....kddddddddk.....',
-        '....kddddddddddk....',
-        '....kddddddddddk....',
-        '...kddddddddddddk...',
-        '...kddddddddddddk...',
-        '..kDDDDDDDDDDDDDDk..',
-        '..kkkkkkkkkkkkkkkk..'
+        '....kDDDDDDDDDDk....',
+        'kddddddddddddddddddk',
+        'kdssddddkkkkddddssdk',
+        'kdssdddkDDDDkdddssdk',
+        'kddddddkDDDDkddddddk',
+        'kddooodkDDDDkddooodk',
+        'kddddddkDDDDkddddddk',
+        'kDDDDDDDDDDDDDDDDDDk',
+        '.kkkkkkkkkkkkkkkkkk.'
     ],
     bld_mason: [
         '....kkkkkkkkkkkk....',
@@ -272,9 +367,9 @@ const SPRITE_GRIDS = {
         'kTTTTTTTTTTTTTTTTTTk',
         'kTttTkkkkkkTTTTttTTk',
         'kTttTkDDDDkTTTTttTTk',
-        'kTttTkDDDDkTTssssTTk',
-        'kTTTTkkkkkkTTswwsTTk',
-        'kTTTTTTTTTTTTssssTTk',
+        'kTttTkDDDDkTTggggTTk',
+        'kTTTTkkkkkkTTgwwgTTk',
+        'kTTTTTTTTTTTTggggTTk',
         'kTTTTTTTTTTTTTTTTTTk',
         '.kkkkkkkkkkkkkkkkkk.'
     ],
@@ -329,10 +424,16 @@ export class PixelArtBank {
 
     _bakeAllSprites() {
         const scales = {
-            king_0: 3,
-            king_1: 3,
-            soldier_0: 3,
-            soldier_1: 3,
+            swordsman_0: 3,
+            swordsman_1: 3,
+            archer_0: 3,
+            archer_1: 3,
+            cavalry_0: 3,
+            cavalry_1: 3,
+            tank_0: 3,
+            tank_1: 3,
+            builder_0: 3,
+            builder_1: 3,
             goblin_0: 3,
             goblin_1: 3,
             brute_0: 3,
@@ -341,9 +442,10 @@ export class PixelArtBank {
             saboteur_1: 3,
             boss_0: 4,
             boss_1: 4,
-            bld_mine: 4,
             bld_barracks: 4,
-            bld_tower: 4,
+            bld_archery: 4,
+            bld_stable: 4,
+            bld_citadel: 4,
             bld_mason: 4,
             tree_pine: 3,
             lantern: 3,
@@ -388,7 +490,6 @@ export class PixelArtBank {
     }
 
     bakeTerrain(logicalWidth, logicalHeight, wallX, gateTopY, gateBottomY) {
-        // Résolution divisée par 2 pour obtenir un grain Pixel Art 2x2 net et ultra-rapide
         const w = Math.floor(logicalWidth / 2);
         const h = Math.floor(logicalHeight / 2);
         const wx = Math.floor(wallX / 2);
@@ -400,22 +501,18 @@ export class PixelArtBank {
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = false;
 
-        // 1. Base du Village (Gauche) : Herbe mousse riche et organique
         ctx.fillStyle = '#22382e';
         ctx.fillRect(0, 0, wx, h);
 
-        // 2. Base des Terres Désolées (Droite) : Cendre & ardoise sombre
         ctx.fillStyle = '#1c1821';
         ctx.fillRect(wx, 0, w - wx, h);
 
-        // Générateur pseudo-aléatoire déterministe pour une texture homogène
         let seed = 1337;
         const rand = () => {
             seed = (seed * 16807) % 2147483647;
             return (seed - 1) / 2147483646;
         };
 
-        // 3. Grain pixel art sur l'herbe du village
         for (let i = 0; i < 2400; i++) {
             const px = Math.floor(rand() * (wx - 4));
             const py = Math.floor(rand() * h);
@@ -423,19 +520,16 @@ export class PixelArtBank {
             ctx.fillStyle = r < 0.45 ? '#2b473a' : r < 0.8 ? '#1a2c24' : '#3a5e4c';
             ctx.fillRect(px, py, 2, 1);
             if (r > 0.88) {
-                // Petite touffe d'herbe verticale
                 ctx.fillStyle = '#48755e';
                 ctx.fillRect(px, py - 1, 1, 2);
             }
         }
 
-        // 4. Chemin de pavés médiévaux reliant les emplacements à la porte
         const roadTop = gateMidY - 14;
         const roadH = 28;
         ctx.fillStyle = '#2e343d';
         ctx.fillRect(36, roadTop, wx - 36, roadH);
 
-        // Pavés individuels irréguliers
         for (let ry = roadTop + 2; ry < roadTop + roadH - 3; ry += 5) {
             for (let rx = 38; rx < wx - 6; rx += 7) {
                 const offset = (ry % 2) * 3;
@@ -445,7 +539,6 @@ export class PixelArtBank {
             }
         }
 
-        // 5. Grain pixel art sur les Terres Désolées (Cratères, cailloux, terre craquelée)
         for (let i = 0; i < 3200; i++) {
             const px = wx + Math.floor(rand() * (w - wx));
             const py = Math.floor(rand() * h);
@@ -454,7 +547,6 @@ export class PixelArtBank {
             ctx.fillRect(px, py, r > 0.9 ? 3 : 2, 1);
         }
 
-        // 6. Chemin de terre battue devant la porte (zone de combat principal)
         for (let i = 0; i < 450; i++) {
             const px = wx + 4 + Math.floor(rand() * 140);
             const py = gateMidY - 45 + Math.floor(rand() * 90);

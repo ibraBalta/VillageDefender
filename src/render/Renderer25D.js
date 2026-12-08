@@ -57,7 +57,7 @@ export class Renderer25D {
         }
         ctx.drawImage(this.artBank.terrainCanvas, 0, 0, this.width, this.height);
 
-        // 2. Seuil pavé du passage de porte (au sol, sous les personnages)
+        // 2. Seuil pavé du passage de porte
         this._drawGateThreshold(ctx, session.wall);
 
         // 3. Marques de cratères au sol
@@ -72,7 +72,7 @@ export class Renderer25D {
             ctx.restore();
         }
 
-        // 4. Télégraphes au sol (Attaques du Boss)
+        // 4. Télégraphes au sol
         for (const tel of session.telegraphs) {
             this._drawTelegraph(ctx, tel);
         }
@@ -88,7 +88,6 @@ export class Renderer25D {
         // 7. Tri en profondeur (Y-Sorting)
         const renderables = [];
 
-        // Muraille découpée par tranches Y + tours de porte + arche supérieure
         this._pushWallRenderables(ctx, session, renderables);
 
         for (const prop of ENVIRONMENT_PROPS) {
@@ -116,6 +115,13 @@ export class Renderer25D {
             renderables.push({
                 y: soldier.y,
                 draw: () => this._drawSoldier(ctx, soldier, session.time)
+            });
+        }
+
+        for (const builder of session.builders) {
+            renderables.push({
+                y: builder.y,
+                draw: () => this._drawBuilder(ctx, builder, session.time)
             });
         }
 
@@ -213,12 +219,12 @@ export class Renderer25D {
         this._drawGroundShadow(ctx, plot.x, plot.y, drawW * 0.42);
         ctx.drawImage(sprite, drawX, drawY, drawW, drawH);
 
-        if (b.level >= 3) {
-            ctx.fillStyle = b.level >= 5 ? '#ffd166' : '#adb5bd';
+        if (b.level >= 2) {
+            ctx.fillStyle = b.level >= 4 ? '#ffd166' : '#adb5bd';
             ctx.fillRect(drawX + 8, plot.y + 4, drawW - 16, 4);
         }
 
-        if (b.type === 'tower') {
+        if (b.type === 'citadel') {
             const flicker = Math.sin(session.time * 16 + plot.index) * 2;
             ctx.fillStyle = '#ff9f1c';
             ctx.fillRect(plot.x - 6, drawY - 6 + flicker, 12, 8);
@@ -226,27 +232,27 @@ export class Renderer25D {
             ctx.fillRect(plot.x - 3, drawY - 4 + flicker, 6, 5);
         }
 
-        if (b.type === 'barracks') {
+        if (b.type === 'barracks' || b.type === 'archery') {
             const wave = Math.round(Math.sin(session.time * 8 + plot.index) * 2);
             ctx.fillStyle = '#11131a';
             ctx.fillRect(plot.x - 2, drawY - 14, 3, 16);
-            ctx.fillStyle = b.level >= 3 ? '#ffd166' : '#3a86ff';
+            ctx.fillStyle = b.type === 'archery' ? '#52b788' : '#3a86ff';
             ctx.fillRect(plot.x + 1, drawY - 13 + wave, 12, 7);
         }
 
         const isMax = b.level >= session.maxBuildingLevel;
         const badgeText = isMax
-            ? `Lv.${b.level} (${i18n.t('maxLvl')})`
-            : `Lv.${b.level} • ${session.getBuildingCost(b.type, b.level + 1)}●`;
+            ? `x${b.level} (${i18n.t('maxLvl')})`
+            : `x${b.level} • ${session.getBuildingCost(b.type, b.level + 1)}●`;
 
         ctx.font = '700 11px monospace';
         ctx.textAlign = 'center';
         const badgeY = drawY - 22;
         ctx.fillStyle = 'rgba(17, 19, 26, 0.85)';
-        ctx.fillRect(plot.x - 44, badgeY - 11, 88, 15);
+        ctx.fillRect(plot.x - 42, badgeY - 11, 84, 15);
         ctx.strokeStyle = isMax ? '#52b788' : '#5c677d';
         ctx.lineWidth = 1;
-        ctx.strokeRect(plot.x - 44, badgeY - 11, 88, 15);
+        ctx.strokeRect(plot.x - 42, badgeY - 11, 84, 15);
         ctx.fillStyle = isMax ? '#80ed99' : '#ffd166';
         ctx.fillText(badgeText, plot.x, badgeY);
     }
@@ -304,10 +310,6 @@ export class Renderer25D {
         }
     }
 
-    /**
-     * Découpe la muraille nord et sud en tranches horizontales de 12 px
-     * pour un tri de profondeur 2.5D exact à chaque coordonnée Y.
-     */
     _pushWallRenderables(ctx, session, renderables) {
         const wall = session.wall;
         const sliceH = 12;
@@ -336,7 +338,6 @@ export class Renderer25D {
             });
         }
 
-        // Tours de porte (triées à leur base au sol)
         renderables.push({
             y: wall.gateTopY - 6,
             draw: () => this._drawGateTower(ctx, wall.x, wall.gateTopY - 14, session.time, true)
@@ -346,7 +347,6 @@ export class Renderer25D {
             draw: () => this._drawGateTower(ctx, wall.x, wall.gateBottomY + 14, session.time, false)
         });
 
-        // Arche supérieure en pierre fermant le passage par-dessus
         renderables.push({
             y: wall.gateBottomY + 18,
             draw: () => this._drawGateArch(ctx, wall)
@@ -364,17 +364,14 @@ export class Renderer25D {
         const leftX = x - wall.halfThickness;
         const rightX = x + wall.halfThickness;
 
-        // 1. Ombre portée au sol
         ctx.fillStyle = 'rgba(10, 12, 18, 0.52)';
         ctx.fillRect(rightX, sy + 6, 26, segH);
 
-        // 2. Fondation au sol
         ctx.fillStyle = '#1b1f29';
         ctx.fillRect(leftX - 3, sy, thickness + 6, segH + (isLast ? 2 : 0));
         ctx.fillStyle = '#333a48';
         ctx.fillRect(leftX - 1, sy, thickness + 2, segH);
 
-        // 3. Corps vertical 2.5D de la muraille
         ctx.fillStyle = '#11131a';
         ctx.fillRect(leftX - 2, sy - heightZ, 2, segH + heightZ);
         ctx.fillRect(rightX, sy - heightZ, 2, segH + heightZ);
@@ -388,7 +385,6 @@ export class Renderer25D {
         ctx.fillStyle = flash ? '#e0e1dd' : '#4a5360';
         ctx.fillRect(leftX, sy - heightZ, thickness, segH + heightZ);
 
-        // 4. Assises de pierre et joints alignés sur la grille monde (rowH = 12)
         const rowH = 12;
         const firstRow = Math.floor((sy - heightZ) / rowH) * rowH;
         for (let py = firstRow; py < ey; py += rowH) {
@@ -409,7 +405,6 @@ export class Renderer25D {
             }
         }
 
-        // 5. Contreforts extérieurs (alignés tous les 86 px)
         const buttressStep = 86;
         const firstB = Math.floor(sy / buttressStep) * buttressStep + 26;
         for (let by = firstB; by < ey; by += buttressStep) {
@@ -423,7 +418,6 @@ export class Renderer25D {
             }
         }
 
-        // 6. Épines de défense au sol (alignées tous les 22 px)
         if (wall.thornsRatio > 0) {
             const spikeStep = 22;
             const firstS = Math.floor(sy / spikeStep) * spikeStep + 12;
@@ -439,7 +433,6 @@ export class Renderer25D {
             }
         }
 
-        // 7. Fissures selon l'état de la muraille (alignées tous les 48 px)
         if (hpRatio < 0.75) {
             const crackStep = 48;
             const firstC = Math.floor(sy / crackStep) * crackStep + 18;
@@ -456,7 +449,6 @@ export class Renderer25D {
             }
         }
 
-        // 8. Chemin de ronde supérieur (rempart)
         ctx.fillStyle = '#11131a';
         ctx.fillRect(leftX - 2, sy - heightZ, 2, segH);
         ctx.fillStyle = '#5c677d';
@@ -466,7 +458,6 @@ export class Renderer25D {
         ctx.fillStyle = '#11131a';
         ctx.fillRect(rightX - 8, sy - heightZ, 2, segH);
 
-        // 9. Créneaux extérieurs (alignés tous les 30 px)
         const merlonStep = 30;
         const firstM = Math.floor(sy / merlonStep) * merlonStep + 6;
         for (let cy = firstM; cy < ey; cy += merlonStep) {
@@ -525,9 +516,6 @@ export class Renderer25D {
         ctx.fillRect(x - 3, ty - 18 + flicker, 6, 5);
     }
 
-    /**
-     * Seuil pavé en pierre de taille au sol du passage.
-     */
     _drawGateThreshold(ctx, wall) {
         const gateH = wall.gateBottomY - wall.gateTopY;
         const leftX = wall.x - wall.halfThickness;
@@ -544,9 +532,6 @@ export class Renderer25D {
         }
     }
 
-    /**
-     * Arche supérieure en pierre de taille reliant les deux tours de porte par-dessus le passage.
-     */
     _drawGateArch(ctx, wall) {
         const archHeightZ = 62;
         const lintelW = 46;
@@ -555,21 +540,17 @@ export class Renderer25D {
         const lintelBotY = wall.gateBottomY - archHeightZ + 4;
         const lintelH = lintelBotY - lintelTopY;
 
-        // Ombre sous l'arche
         ctx.fillStyle = 'rgba(10, 12, 18, 0.42)';
         ctx.fillRect(lintelX + 4, lintelTopY + 14, lintelW - 4, lintelH);
 
-        // Linteau massif de pierre
         ctx.fillStyle = '#11131a';
         ctx.fillRect(lintelX - 2, lintelTopY - 2, lintelW + 4, lintelH + 4);
         ctx.fillStyle = '#5c677d';
         ctx.fillRect(lintelX, lintelTopY, lintelW, lintelH);
 
-        // Chemin de ronde continu au-dessus de la porte
         ctx.fillStyle = '#788594';
         ctx.fillRect(lintelX + 6, lintelTopY + 2, lintelW - 14, lintelH - 4);
 
-        // Créneaux extérieurs au-dessus de l'arche
         for (let cy = lintelTopY + 8; cy < lintelBotY - 12; cy += 28) {
             ctx.fillStyle = '#11131a';
             ctx.fillRect(lintelX + lintelW - 12, cy - 6, 14, 18);
@@ -579,7 +560,6 @@ export class Renderer25D {
             ctx.fillRect(lintelX + lintelW - 10, cy - 4, 10, 3);
         }
 
-        // Écusson royal doré au centre du fronton
         const midArchY = (lintelTopY + lintelBotY) * 0.5;
         ctx.fillStyle = '#11131a';
         ctx.fillRect(lintelX + lintelW - 10, midArchY - 9, 12, 18);
@@ -913,10 +893,13 @@ export class Renderer25D {
     }
 
     _drawSoldier(ctx, soldier, time) {
-        const frame = Math.floor(time * 8 + soldier.x * 0.05) % 2 === 1 ? 'soldier_1' : 'soldier_0';
-        const sprite = this.artBank.getSprite(frame, soldier.hitFlash > 0);
+        const type = soldier.unitType || 'swordsman';
+        const frameNum = Math.floor(time * 8 + soldier.x * 0.05) % 2 === 1 ? '1' : '0';
+        const sprite = this.artBank.getSprite(`${type}_${frameNum}`, soldier.hitFlash > 0);
 
-        this._drawGroundShadow(ctx, soldier.x, soldier.y, 13);
+        const shadowR = type === 'cavalry' ? 18 : type === 'tank' ? 16 : 13;
+        this._drawGroundShadow(ctx, soldier.x, soldier.y, shadowR);
+
         if (sprite) {
             ctx.save();
             ctx.translate(Math.round(soldier.x), Math.round(soldier.y + 4));
@@ -925,30 +908,96 @@ export class Renderer25D {
             ctx.restore();
         }
 
-        const swingAngle = soldier.swingTimer > 0 ? 0.95 : -0.35;
+        // Arme distinctive selon la spécialité
         const handX = Math.round(soldier.x + soldier.facingX * 12);
-        const handY = Math.round(soldier.y - 15);
+        const handY = Math.round(soldier.y - 16);
 
         ctx.save();
         ctx.translate(handX, handY);
         if (soldier.facingX < 0) ctx.scale(-1, 1);
-        ctx.rotate(swingAngle);
-        ctx.fillStyle = '#11131a';
-        ctx.fillRect(0, -3, 20, 6);
-        ctx.fillStyle = '#e0fbfc';
-        ctx.fillRect(1, -2, 18, 3);
+
+        if (type === 'archer') {
+            // Arc en bois courbé
+            ctx.strokeStyle = '#d49a2a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(2, -2, 10, -1.1, 1.1);
+            ctx.stroke();
+            ctx.strokeStyle = '#f1faee';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(6, -10);
+            ctx.lineTo(6, 6);
+            ctx.stroke();
+        } else if (type === 'cavalry') {
+            // Lance de charge
+            const thrust = soldier.swingTimer > 0 ? 8 : 0;
+            ctx.fillStyle = '#11131a';
+            ctx.fillRect(-6 + thrust, -5, 32, 5);
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(-5 + thrust, -4, 24, 3);
+            ctx.fillStyle = '#e0fbfc';
+            ctx.fillRect(19 + thrust, -5, 7, 5);
+        } else if (type === 'tank') {
+            // Marteau de guerre lourd
+            const swingAngle = soldier.swingTimer > 0 ? 1.1 : -0.45;
+            ctx.rotate(swingAngle);
+            ctx.fillStyle = '#58372e';
+            ctx.fillRect(0, -2, 18, 4);
+            ctx.fillStyle = '#11131a';
+            ctx.fillRect(14, -7, 8, 14);
+            ctx.fillStyle = '#adb5bd';
+            ctx.fillRect(15, -6, 6, 12);
+        } else {
+            // Épée du fantassin
+            const swingAngle = soldier.swingTimer > 0 ? 0.95 : -0.35;
+            ctx.rotate(swingAngle);
+            ctx.fillStyle = '#11131a';
+            ctx.fillRect(0, -3, 20, 6);
+            ctx.fillStyle = '#e0fbfc';
+            ctx.fillRect(1, -2, 18, 3);
+        }
         ctx.restore();
 
         if (soldier.hp < soldier.maxHp) {
-            const barW = 24;
+            const barW = type === 'tank' ? 30 : 24;
             const ratio = Math.max(0, soldier.hp / soldier.maxHp);
             const bx = Math.round(soldier.x - barW * 0.5);
             const by = Math.round(soldier.y - 44);
             ctx.fillStyle = '#11131a';
             ctx.fillRect(bx - 1, by - 1, barW + 2, 5);
-            ctx.fillStyle = '#4ea8de';
+            ctx.fillStyle = type === 'tank' ? '#e07a5f' : type === 'cavalry' ? '#ffd166' : '#4ea8de';
             ctx.fillRect(bx, by, Math.round(barW * ratio), 3);
         }
+    }
+
+    _drawBuilder(ctx, builder, time) {
+        const frameNum = Math.floor(time * 8 + builder.x * 0.05) % 2 === 1 ? '1' : '0';
+        const sprite = this.artBank.getSprite(`builder_${frameNum}`, false);
+
+        this._drawGroundShadow(ctx, builder.x, builder.y, 11);
+        if (sprite) {
+            ctx.save();
+            ctx.translate(Math.round(builder.x), Math.round(builder.y + 4));
+            if (builder.facingX < 0) ctx.scale(-1, 1);
+            ctx.drawImage(sprite, Math.round(-sprite.width * 0.5), -sprite.height);
+            ctx.restore();
+        }
+
+        // Marteau de réparation
+        const swingAngle = builder.swingTimer > 0 ? 1.05 : -0.4;
+        const handX = Math.round(builder.x + builder.facingX * 10);
+        const handY = Math.round(builder.y - 14);
+
+        ctx.save();
+        ctx.translate(handX, handY);
+        if (builder.facingX < 0) ctx.scale(-1, 1);
+        ctx.rotate(swingAngle);
+        ctx.fillStyle = '#58372e';
+        ctx.fillRect(0, -1.5, 13, 3);
+        ctx.fillStyle = '#adb5bd';
+        ctx.fillRect(10, -4.5, 5, 9);
+        ctx.restore();
     }
 
     _drawEnemy(ctx, enemy, time) {
@@ -1084,8 +1133,8 @@ export class Renderer25D {
         }
 
         for (const plot of session.plots) {
-            if (plot.building && plot.building.type === 'tower') {
-                this._drawLightHalo(ctx, plot.x, plot.y - 62, 75, `rgba(255, 159, 28, ${glowStrength * 1.15})`);
+            if (plot.building && plot.building.type === 'citadel') {
+                this._drawLightHalo(ctx, plot.x, plot.y - 54, 70, `rgba(255, 159, 28, ${glowStrength * 1.15})`);
             }
         }
 
@@ -1131,7 +1180,20 @@ export class Renderer25D {
         ctx.fillStyle = '#ffd166';
         ctx.fillText(`● ${session.coins}`, 125, 27);
 
-        this._drawForgedBar(ctx, 210, 15, 155, 24, session.king.hp / session.king.maxHp, '#3a86ff', i18n.t('king'));
+        // Barre générale de spawn des unités (à la place de la barre King)
+        const spawnRatio = session.unitSpawnTimer / session.unitSpawnInterval;
+        const spawnSecs = Math.max(0, session.unitSpawnInterval - session.unitSpawnTimer).toFixed(1);
+        this._drawForgedBar(
+            ctx,
+            210,
+            15,
+            155,
+            24,
+            spawnRatio,
+            '#52b788',
+            `${i18n.t('spawnBar')} ${spawnSecs}s`
+        );
+
         this._drawForgedBar(ctx, 380, 15, 155, 24, session.wall.hp / session.wall.maxHp, '#788594', i18n.t('wall'));
 
         if (session.bossRef && session.bossRef.hp > 0) {

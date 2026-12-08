@@ -34,7 +34,12 @@ export class OverlayUI {
         const branches = [
             { id: 'king', title: i18n.t('branchKing') },
             { id: 'wall', title: i18n.t('branchWall') },
-            { id: 'kingdom', title: i18n.t('branchKingdom') }
+            { id: 'kingdom', title: i18n.t('branchKingdom') },
+            { id: 'barracks', title: i18n.t('branchBarracks') },
+            { id: 'archery', title: i18n.t('branchArchery') },
+            { id: 'stable', title: i18n.t('branchStable') },
+            { id: 'citadel', title: i18n.t('branchCitadel') },
+            { id: 'mason', title: i18n.t('branchMason') }
         ];
 
         const branchesHtml = branches
@@ -77,7 +82,7 @@ export class OverlayUI {
             : `${i18n.t('retryLevel')} ${nextLvl}`;
 
         this.container.innerHTML = `
-      <div class="panel">
+      <div class="panel" style="max-width: 1120px; width: 94%;">
         <div class="panel-header">
           <div class="result-title ${s.isVictory ? 'victory' : 'defeat'}">
             ${i18n.t(titleKey)}
@@ -100,7 +105,7 @@ export class OverlayUI {
           </div>
         </div>
 
-        <div class="branches-grid">
+        <div class="branches-grid" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 50vh; overflow-y: auto; padding-right: 4px;">
           ${branchesHtml}
         </div>
 
