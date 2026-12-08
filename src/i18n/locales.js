@@ -18,7 +18,7 @@ const DICTIONARY = {
         actionDestroy: 'DESTROY',
         demolishedText: 'Refund',
         // Buildings
-        bld_barracks: 'Barracks',
+        bld_barracks: 'Swordsman',
         bld_archery: 'Archery Range',
         bld_stable: 'Cavalry Stable',
         bld_citadel: 'Heavy Bastion',

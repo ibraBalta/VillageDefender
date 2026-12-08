@@ -1,6 +1,295 @@
 import { i18n } from '../i18n/locales.js';
 import { UPGRADE_DEFS } from '../world/MetaProgression.js';
 
+const UI_PALETTE = {
+    k: '#12111a',
+    g: '#fde047',
+    G: '#ca8a04',
+    s: '#cbd5e1',
+    w: '#fff8eb',
+    d: '#64748b',
+    D: '#334155',
+    u: '#475569',
+    f: '#fdba74',
+    F: '#fed7aa',
+    B: '#1d4ed8',
+    b: '#38bdf8',
+    t: '#92400e',
+    T: '#5c341d',
+    U: '#3f2312',
+    M: '#166534',
+    m: '#4ade80',
+    v: '#14532d',
+    r: '#f43f5e',
+    a: '#94a3b8'
+};
+
+const UI_SPRITES = {
+    crown: [
+        '..............',
+        '.kk...kk...kk.',
+        'kggk.kggk.kggk',
+        'kgggkggggkgggk',
+        'kggggggggggggk',
+        'kggbgggrggbggk',
+        'kggggggggggggk',
+        'kGGGGGGGGGGGGk',
+        'kggggggggggggk',
+        '.kkkkkkkkkkkk.',
+        '..............'
+    ],
+    king: [
+        '......kk..kk..kk......',
+        '.....kggkkggkkggk.....',
+        '.....kggggggggggk.....',
+        '.....kGGggrrggGGk.....',
+        '.....kkkkkkkkkkkk.....',
+        '.....kffffffffffk.....',
+        '.....kfkkffffkkfk.....',
+        '.....kffffFFFFFFk.....',
+        '....kkTTTTTTTTTTkk....',
+        '...krrkBBBBBBBBkrrk...',
+        '..krrrkBBggggBBkrrrk..',
+        '..krrrkBBgbbgBBkrrrk..',
+        '.krrrrkBBBBBBBBkrrrrk.',
+        '.krrrrkUttttttUkrrrrk.',
+        '.krrrrkUtTggggUkrrrrk.',
+        '..krrk.kssssssk.krrk..',
+        '..kkk..ksskkssk..kkk..',
+        '......kddk..kddk......',
+        '......kTTk..kTTk......',
+        '.....kUUUk..kUUUk.....',
+        '.....kkkkk..kkkkk.....',
+        '......................'
+    ],
+    wall: [
+        '....................',
+        'kkkk..kkkk..kkkk..kk',
+        'ksssk.ksssk.ksssk.ks',
+        'kddsk.kddsk.kddsk.kd',
+        'kkkkkkkkkkkkkkkkkkkk',
+        'kssssddssssddssssddk',
+        'kddssssddssssddssssk',
+        'kssssddssssddssssddk',
+        'kddsskkkkkkkkkkssssk',
+        'kssskTTTTTTTTTTkddsk',
+        'kddskTtTTggTTtTksssk',
+        'kssskTtTTggTTtTkddsk',
+        'kddskTtTTTTTTTTksssk',
+        'kssskTtTTTTTTTTkddsk',
+        'kddskTtTTTTTTTTksssk',
+        'kssskTtTTTTTTTTkddsk',
+        'kkkkkkkkkkkkkkkkkkkk',
+        '....................'
+    ],
+    citadel: [
+        '.........kk.........',
+        '........krrk........',
+        '.......krrrrk.......',
+        '........kkkk........',
+        '.......kkggkk.......',
+        '......kBBBBBBk......',
+        '.....kBBggggBBk.....',
+        '....kBBBBBBBBBBk....',
+        '...kkkkkkkkkkkkkk...',
+        '...ksssssddsssssk...',
+        '...kddssskkssddsk...',
+        '...ksssskggkssssk...',
+        '...kddsskggkssddk...',
+        '...ksssssddsssssk...',
+        '...kddsskkkkkkkkk...',
+        '...kssskTTTTTTTTk...',
+        '...kddskTtTTTTtTk...',
+        '...kkkkkkkkkkkkkk...',
+        '....................'
+    ],
+    swordsman: [
+        '.......kkkk.............',
+        '.....kkggggkk...........',
+        '....kssssssssk..........',
+        '...kswssssssddk.....kk..',
+        '...kssggggggddk....kwwk.',
+        '...ksDkkkkkkDdk....kwsk.',
+        '....kuffffffuk.....kwsk.',
+        '...kkBBBBBBBBkk....kwsk.',
+        '..kssBBbggggbBdk...kwsk.',
+        '.kwwsBBbggggbBddk..kggk.',
+        '.kggsBBBBBBBBfFddkkUffUk',
+        '.kwwsBBBBBBBBffk..kUggUk',
+        '..kssUttttttUkk....kkkk.',
+        '...kUtTggggTtUk.........',
+        '...kBBBBBBBBBBk.........',
+        '...kBuuBBBBuuBk.........',
+        '..kddk......kDDk........',
+        '.kddk........kDDk.......',
+        '.kTTk........kUUk.......',
+        '.kttk........kTTk.......',
+        'kUUUk........kUUUk......',
+        'kkkkk........kkkkk......'
+    ],
+    archer: [
+        '......kkkkk.............',
+        '....kkMMMMMkk...........',
+        '...kMmmmmmmmMk..........',
+        '..kMmMMMMMMMmvk.........',
+        '.kMmMuvvvvvvuvk...kkk...',
+        '..kUkuffffffuk...kggtk..',
+        '.kttkuffFFffuk..kttwsk..',
+        'kttgkMMMMMMMMkkkttwsk...',
+        'kttwkMmggggmMmvkttwsk...',
+        'kttk.kMMMMMMMMfFffwsk...',
+        'kttk.kMmMMMMmMffttwsk...',
+        '.kk..kUttttttUkkttwsk...',
+        '.....kUtTggggTtUkttwsk..',
+        '.....kMvvvvvvvMMkkggtk..',
+        '.....kMvvu..uvvMk.kkk...',
+        '....kMMk......kvvk......',
+        '...kMMk........kvvk.....',
+        '...kTTk........kUUk.....',
+        '...kttk........kTTk.....',
+        '..kUUUk........kUUUk....',
+        '..kkkkk........kkkkk....',
+        '........................'
+    ],
+    cavalry: [
+        '..........kkkk..................',
+        '........kkrgggkk................',
+        '.......krrssssssk..........kk...',
+        '......krkswssssddk........kwwk..',
+        '......k.kssggggddk.......kwsk...',
+        '........kssufffddk....kkkwsk....',
+        '.......kkBBBBBBBBkk..kaatwsk....',
+        '......kssBBbggggbBdkkssswgsk....',
+        '......kdsBBBBBBBBffksswwtffk....',
+        '.....kkssBBBBBBBBttggsssttk.....',
+        '....kttttBBBBBBttggttssttk......',
+        '..kkttttttggggttttttBggBk.......',
+        '.kTTttttttBBBBBBttttBBgBBk......',
+        'kTTttttttBBBBggggBBBBtttttk.....',
+        'kTtttttttBBBBggggBBBBtttttk.....',
+        'kT.ttttttBBBBBBBBBBBBtttttk.....',
+        'k...kttttttggggggggttttttk......',
+        '.....kttttttttttttttttttk.......',
+        '......kTTk..kttkkTTk..kttk......',
+        '.....kTTk..kttk..kTTk..kttk.....',
+        '....kTTk..kssk....kTTk..kssk....',
+        '...kTTk...kttk.....kTTk..kttk...',
+        '...kUk....kttk.....kUk....kttk..',
+        '...kk.....kUuk.....kk.....kUuk..',
+        '..........kkk.............kkk...',
+        '................................'
+    ],
+    tank: [
+        '.........kbbgkk...........',
+        '........kBBggbbk..........',
+        '.......kksssssskk.........',
+        '......kswwwwssssdk........',
+        '..kkkkkssggggggsdk........',
+        '.kswwgksDkkkkkkDdk........',
+        '.kswwgkudddddddddukk......',
+        '..kkkkksssBBggBBssskkk....',
+        '...kTtkssBBBggBBBsswwwk...',
+        '...kTtkdsBBBggBBBssggwk...',
+        '..kUffUdsBBBBBBBBssggwk...',
+        '...kTtkdsBBBBBBBBssggwk...',
+        '....kk.kUttttttttssggwk...',
+        '.......kUtTggggTtssggwk...',
+        '.......kddddddddddssswk...',
+        '.......kddgddddgddksssk...',
+        '......kddddk..kddddksk....',
+        '.....kddddk....kddddkk....',
+        '.....kssddk....kssddk.....',
+        '.....kDDDDk....kDDDDk.....',
+        '....kDDDDDk....kDDDDDk....',
+        '....kuDDDuk....kuDDDuk....',
+        '....kkkkkkk....kkkkkkk....',
+        '..........................',
+        '..........................',
+        '..........................'
+    ],
+    builder: [
+        '.......kkkkk............',
+        '.....kkgggggkk..........',
+        '....kgwwwwggggk.........',
+        '...kGgggggggggGk........',
+        '....kUfffffffUk.........',
+        '....kfkFFkkFFfk.........',
+        '.....kfffffffk..........',
+        '...kktttttttttkk........',
+        '..kttTtGggggGtTtk.......',
+        '.kttTtTTggggTTtTffk.....',
+        '.kttTtTTTTTTTTtTffk.....',
+        '.kttTttttttttttTkk.kkkk.',
+        '..kUttttttttttUk..ksssk.',
+        '...kUtTgggggTtUk..kwwsk.',
+        '....kuDDDDDDDuk...kddsk.',
+        '...kDDDk...kUUUk..ktk...',
+        '..kDDDk.....kUUUk.kkk...',
+        '..kTTk.......kTTk.......',
+        '..kttk.......kttk.......',
+        '.kUUUk.......kUUUk......',
+        '.kkkkk.......kkkkk......',
+        '........................',
+        '........................'
+    ]
+};
+
+const TAB_CONFIG = {
+    soldiers: {
+        branches: ['barracks', 'archery', 'stable', 'citadel']
+    },
+    royal: {
+        branches: ['king', 'wall', 'mason', 'kingdom']
+    }
+};
+
+const SPRITE_URL_CACHE = new Map();
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function getSpriteDataUrl(key) {
+    if (SPRITE_URL_CACHE.has(key)) {
+        return SPRITE_URL_CACHE.get(key);
+    }
+    const matrix = UI_SPRITES[key];
+    if (!matrix) return '';
+
+    const h = matrix.length;
+    const w = matrix[0].length;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    for (let y = 0; y < h; y++) {
+        const row = matrix[y];
+        for (let x = 0; x < w; x++) {
+            const ch = row[x];
+            if (ch !== '.' && UI_PALETTE[ch]) {
+                ctx.fillStyle = UI_PALETTE[ch];
+                ctx.fillRect(x, y, 1, 1);
+            }
+        }
+    }
+
+    const url = canvas.toDataURL();
+    SPRITE_URL_CACHE.set(key, url);
+    return url;
+}
+
+function renderSpriteImg(key, widthPx, heightPx) {
+    const src = getSpriteDataUrl(key);
+    if (!src) return '';
+    return `<img class="pixel-art" src="${src}" width="${widthPx}" height="${heightPx}" alt="" />`;
+}
+
 export class OverlayUI {
     constructor(meta, audio, onStartNextRun) {
         this.meta = meta;
@@ -8,6 +297,7 @@ export class OverlayUI {
         this.onStartNextRun = onStartNextRun;
         this.container = document.getElementById('ui-overlay');
         this.lastSummary = null;
+        this.activeTab = 'soldiers';
     }
 
     showEndRun(summary) {
@@ -18,6 +308,129 @@ export class OverlayUI {
 
     hide() {
         this.container.classList.add('hidden');
+    }
+
+    _isFrenchLocale() {
+        return (i18n.lang || navigator.language || '').toLowerCase().startsWith('fr');
+    }
+
+    _getTabTitle(tabId) {
+        if (tabId === 'soldiers') {
+            return this._isFrenchLocale() ? 'Soldats' : 'Soldiers';
+        }
+        return this._isFrenchLocale() ? 'Royale' : 'Royal';
+    }
+
+    _getBranchTitle(branchId) {
+        if (branchId === 'barracks') {
+            const unitLabel = i18n.t('unitSwordsman');
+            if (unitLabel && unitLabel !== 'unitSwordsman') return unitLabel;
+            return this._isFrenchLocale() ? 'Épéiste' : 'Swordsman';
+        }
+        const keyMap = {
+            king: 'branchKing',
+            wall: 'branchWall',
+            kingdom: 'branchKingdom',
+            archery: 'branchArchery',
+            stable: 'branchStable',
+            citadel: 'branchCitadel',
+            mason: 'branchMason'
+        };
+        const key = keyMap[branchId];
+        return key ? i18n.t(key) : branchId;
+    }
+
+    _getUpgradeDesc(itemId) {
+        const key = `upg_${itemId}_desc`;
+        const text = i18n.t(key);
+        return text && text !== key ? text : '';
+    }
+
+    _hasAffordableInTab(tabId) {
+        const branchIds = TAB_CONFIG[tabId]?.branches || [];
+        return UPGRADE_DEFS.some(
+            (u) => branchIds.includes(u.branch) && this.meta.canBuy(u.id)
+        );
+    }
+
+    _getBranchSpriteKey(branchId) {
+        const map = {
+            king: 'king',
+            wall: 'wall',
+            kingdom: 'crown',
+            barracks: 'swordsman',
+            archery: 'archer',
+            stable: 'cavalry',
+            citadel: 'tank',
+            mason: 'builder'
+        };
+        return map[branchId] || 'crown';
+    }
+
+    _getUpgradeSpriteKey(item) {
+        const id = (item.id || '').toLowerCase();
+        if (id.includes('tank')) return 'tank';
+        if (id.includes('citadel') || id.includes('tier') || id.includes('building')) return 'citadel';
+        if (id.includes('cavalry') || id.includes('horse') || id.includes('stable')) return 'cavalry';
+        if (id.includes('archer') || id.includes('bow')) return 'archer';
+        if (id.includes('sword') || id.includes('barrack')) return 'swordsman';
+        if (id.includes('builder') || id.includes('mason') || id.includes('repair')) return 'builder';
+        if (id.includes('wall') || id.includes('thorn') || id.includes('gate')) return 'wall';
+        if (id.includes('king')) return 'king';
+        if (id.includes('coin') || id.includes('crown') || id.includes('plot') || id.includes('gold')) return 'crown';
+        return this._getBranchSpriteKey(item.branch);
+    }
+
+    _renderPortrait(key, size = 'lg') {
+        if (size === 'lg') {
+            if (key === 'cavalry') return renderSpriteImg('cavalry', 38, 30);
+            if (key === 'crown') return renderSpriteImg('crown', 30, 23);
+            if (key === 'wall') return renderSpriteImg('wall', 32, 29);
+            return renderSpriteImg(key, 32, 32);
+        }
+        if (key === 'cavalry') return renderSpriteImg('cavalry', 22, 18);
+        if (key === 'crown') return renderSpriteImg('crown', 17, 13);
+        return renderSpriteImg(key, 18, 18);
+    }
+
+    _bindTooltipEvents() {
+        const tooltip = this.container.querySelector('#upg-tooltip');
+        if (!tooltip) return;
+
+        const ttName = tooltip.querySelector('.tt-name');
+        const ttLvl = tooltip.querySelector('.tt-lvl');
+        const ttBody = tooltip.querySelector('.tt-body');
+
+        const positionTooltip = (row) => {
+            const rect = row.getBoundingClientRect();
+            const ttRect = tooltip.getBoundingClientRect();
+            const margin = 8;
+
+            let left = rect.left + (rect.width - ttRect.width) * 0.5;
+            left = Math.max(margin, Math.min(window.innerWidth - ttRect.width - margin, left));
+
+            let top = rect.top - ttRect.height - 6;
+            if (top < margin) {
+                top = Math.min(window.innerHeight - ttRect.height - margin, rect.bottom + 6);
+            }
+
+            tooltip.style.left = `${Math.round(left)}px`;
+            tooltip.style.top = `${Math.round(top)}px`;
+        };
+
+        this.container.querySelectorAll('[data-tt-name]').forEach((row) => {
+            row.addEventListener('mouseenter', () => {
+                ttName.textContent = row.getAttribute('data-tt-name') || '';
+                ttLvl.textContent = row.getAttribute('data-tt-lvl') || '';
+                ttBody.textContent = row.getAttribute('data-tt-desc') || '';
+                tooltip.classList.add('visible');
+                positionTooltip(row);
+            });
+
+            row.addEventListener('mouseleave', () => {
+                tooltip.classList.remove('visible');
+            });
+        });
     }
 
     _render() {
@@ -31,36 +444,64 @@ export class OverlayUI {
                     ? 'defeatWallTitle'
                     : 'defeatKingTitle';
 
-        const branches = [
-            { id: 'king', title: i18n.t('branchKing') },
-            { id: 'wall', title: i18n.t('branchWall') },
-            { id: 'kingdom', title: i18n.t('branchKingdom') },
-            { id: 'barracks', title: i18n.t('branchBarracks') },
-            { id: 'archery', title: i18n.t('branchArchery') },
-            { id: 'stable', title: i18n.t('branchStable') },
-            { id: 'citadel', title: i18n.t('branchCitadel') },
-            { id: 'mason', title: i18n.t('branchMason') }
-        ];
+        const crownSm = renderSpriteImg('crown', 15, 12);
+        const crownMd = renderSpriteImg('crown', 22, 17);
+        const kingHeaderImg = renderSpriteImg('king', 32, 32);
 
-        const branchesHtml = branches
-            .map((branch) => {
-                const items = UPGRADE_DEFS.filter((u) => u.branch === branch.id);
-                const cardsHtml = items
+        const soldiersTabIcon = renderSpriteImg('swordsman', 20, 20);
+        const royalTabIcon = renderSpriteImg('crown', 20, 16);
+
+        const soldiersDot = this._hasAffordableInTab('soldiers') ? '<span class="tab-dot"></span>' : '';
+        const royalDot = this._hasAffordableInTab('royal') ? '<span class="tab-dot"></span>' : '';
+
+        const isRoyalTab = this.activeTab === 'royal';
+        const activeBranches = TAB_CONFIG[this.activeTab].branches;
+
+        const framesHtml = activeBranches
+            .map((branchId) => {
+                const items = UPGRADE_DEFS.filter((u) => u.branch === branchId);
+                const branchKey = this._getBranchSpriteKey(branchId);
+                const portraitHtml = this._renderPortrait(branchKey, 'lg');
+
+                const rowsHtml = items
                     .map((item) => {
                         const lvl = this.meta.getUpgradeLevel(item.id);
                         const isMax = lvl >= item.maxLevel;
                         const cost = this.meta.getUpgradeCost(item.id);
                         const affordable = this.meta.canBuy(item.id);
+                        const pct = Math.min(100, Math.round((lvl / item.maxLevel) * 100));
+                        const itemKey = this._getUpgradeSpriteKey(item);
+                        const miniIcon = this._renderPortrait(itemKey, 'sm');
+
+                        const nameText = i18n.t(`upg_${item.id}_name`);
+                        const descText = this._getUpgradeDesc(item.id);
+                        const lvlBadge = isMax
+                            ? `MAX (${lvl}/${item.maxLevel})`
+                            : `Lv.${lvl} → ${lvl + 1}`;
 
                         return `
-              <div class="upg-card">
-                <div class="upg-top">
-                  <span>${i18n.t(`upg_${item.id}_name`)}</span>
-                  <span class="upg-lvl">Lv.${lvl}/${item.maxLevel}</span>
+              <div
+                class="upg-row"
+                data-tt-name="${escapeHtml(nameText)}"
+                data-tt-lvl="${escapeHtml(lvlBadge)}"
+                data-tt-desc="${escapeHtml(descText)}"
+                title="${escapeHtml(descText ? `${nameText} — ${descText}` : nameText)}"
+              >
+                <div class="upg-left">
+                  <div class="upg-mini-icon">${miniIcon}</div>
+                  <div class="upg-info">
+                    <div class="upg-top-line">
+                      <span class="upg-name">${escapeHtml(nameText)}</span>
+                      <span class="upg-lvl">Lv.${lvl}/${item.maxLevel}</span>
+                    </div>
+                    ${descText ? `<div class="upg-desc ${isRoyalTab ? 'royal' : ''}">${escapeHtml(descText)}</div>` : ''}
+                    <div class="lvl-bar">
+                      <div class="lvl-fill ${isRoyalTab ? 'royal' : ''}" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
                 </div>
-                <div class="upg-desc">${i18n.t(`upg_${item.id}_desc`)}</div>
                 <button class="upg-btn" data-upg="${item.id}" ${!affordable ? 'disabled' : ''}>
-                  ${isMax ? i18n.t('boughtMax') : `👑 ${cost}`}
+                  ${isMax ? i18n.t('boughtMax') : `${crownSm} ${cost}`}
                 </button>
               </div>
             `;
@@ -68,9 +509,16 @@ export class OverlayUI {
                     .join('');
 
                 return `
-          <div class="branch-col">
-            <div class="branch-title">${branch.title}</div>
-            ${cardsHtml}
+          <div class="unit-frame">
+            <div class="frame-header">
+              <div class="portrait-box ${isRoyalTab ? 'royal' : ''}">
+                ${portraitHtml}
+              </div>
+              <div class="frame-title">${escapeHtml(this._getBranchTitle(branchId))}</div>
+            </div>
+            <div class="upg-list">
+              ${rowsHtml}
+            </div>
           </div>
         `;
             })
@@ -82,38 +530,80 @@ export class OverlayUI {
             : `${i18n.t('retryLevel')} ${nextLvl}`;
 
         this.container.innerHTML = `
-      <div class="panel" style="max-width: 1120px; width: 94%;">
+      <div class="panel">
         <div class="panel-header">
-          <div class="result-title ${s.isVictory ? 'victory' : 'defeat'}">
-            ${i18n.t(titleKey)}
+          <div class="header-left">
+            <div class="header-king-badge">${kingHeaderImg}</div>
+            <div class="result-title ${s.isVictory ? 'victory' : 'defeat'}">
+              ${i18n.t(titleKey)}
+            </div>
           </div>
-          <div class="crown-bank">👑 ${this.meta.data.crowns}</div>
+          <div class="crown-bank">${crownMd} ${this.meta.data.crowns}</div>
         </div>
 
         <div class="stats-row">
           <div class="stat-box">
-            <div class="stat-label">${i18n.t('statKills')}</div>
-            <div class="stat-value">${s.kills}</div>
+            <span class="stat-label">${i18n.t('statKills')}</span>
+            <span class="stat-value">${s.kills}</span>
           </div>
           <div class="stat-box">
-            <div class="stat-label">${i18n.t('statBoss')}</div>
-            <div class="stat-value">+${s.bossBonus} 👑</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">${i18n.t('statCrowns')}</div>
-            <div class="stat-value" style="color:#ffd166">+${s.crownsEarned} 👑</div>
+            <span class="stat-label">${i18n.t('statCrowns')}</span>
+            <span class="stat-value" style="color:#ffd166">+${s.crownsEarned} ${crownSm}</span>
           </div>
         </div>
 
-        <div class="branches-grid" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 50vh; overflow-y: auto; padding-right: 4px;">
-          ${branchesHtml}
+        <div class="tabs-bar" role="tablist">
+          <button
+            class="tab-btn ${this.activeTab === 'soldiers' ? 'active' : ''}"
+            data-tab="soldiers"
+            role="tab"
+            aria-selected="${this.activeTab === 'soldiers'}"
+          >
+            ${soldiersTabIcon}
+            <span>${this._getTabTitle('soldiers')}</span>
+            ${soldiersDot}
+          </button>
+          <button
+            class="tab-btn ${this.activeTab === 'royal' ? 'active' : ''}"
+            data-tab="royal"
+            role="tab"
+            aria-selected="${this.activeTab === 'royal'}"
+          >
+            ${royalTabIcon}
+            <span>${this._getTabTitle('royal')}</span>
+            ${royalDot}
+          </button>
+        </div>
+
+        <div class="cards-grid">
+          ${framesHtml}
         </div>
 
         <div class="cta-row">
           <button class="play-btn" id="btn-next-run">${ctaText}</button>
         </div>
       </div>
+
+      <div class="upg-tooltip" id="upg-tooltip" role="tooltip">
+        <div class="tt-header">
+          <span class="tt-name"></span>
+          <span class="tt-lvl"></span>
+        </div>
+        <div class="tt-body"></div>
+      </div>
     `;
+
+        this._bindTooltipEvents();
+
+        this.container.querySelectorAll('[data-tab]').forEach((tabBtn) => {
+            tabBtn.addEventListener('click', () => {
+                const targetTab = tabBtn.getAttribute('data-tab');
+                if (targetTab && targetTab !== this.activeTab) {
+                    this.activeTab = targetTab;
+                    this._render();
+                }
+            });
+        });
 
         this.container.querySelectorAll('[data-upg]').forEach((btn) => {
             btn.addEventListener('click', () => {
