@@ -15,6 +15,7 @@ export class SoldierSystem {
                 x,
                 y,
                 radius: 11,
+                scale: 1,
                 guardX: session.wall.x + 84 + (plotIndex % 3) * 16,
                 guardY: clampedLaneY,
                 speed: 175,
@@ -23,7 +24,7 @@ export class SoldierSystem {
                 lastKnownHp: stats.archerHp,
                 armor: 0,
                 damage: stats.archerDamage,
-                range: 310,
+                range: stats.archerRange,
                 attackCooldown: stats.archerCooldown,
                 attackTimer: 0.25,
                 swingTimer: 0,
@@ -44,6 +45,7 @@ export class SoldierSystem {
                 x,
                 y,
                 radius: 14,
+                scale: 1,
                 guardX: session.wall.x + 225 + (plotIndex % 3) * 24,
                 guardY: clampedLaneY,
                 speed: stats.cavalrySpeed,
@@ -73,16 +75,17 @@ export class SoldierSystem {
                 slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
                 x,
                 y,
-                radius: 16,
+                radius: stats.tankRadius,
+                scale: stats.tankScale,
                 guardX: session.wall.x + 125 + (plotIndex % 2) * 22,
                 guardY: clampedLaneY,
                 speed: 130,
                 hp: stats.tankHp,
                 maxHp: stats.tankHp,
                 lastKnownHp: stats.tankHp,
-                armor: stats.tankArmor,
+                armor: 0,
                 damage: stats.tankDamage,
-                cleaveRadius: 68,
+                cleaveRadius: stats.tankCleaveRadius,
                 attackCooldown: 1.05,
                 attackTimer: 0,
                 swingTimer: 0,
@@ -95,7 +98,7 @@ export class SoldierSystem {
             return;
         }
 
-        // Default: 'swordsman' (Corps à corps basique)
+        // Default: 'swordsman'
         session.soldiers.push({
             unitType: 'swordsman',
             plotIndex,
@@ -103,6 +106,7 @@ export class SoldierSystem {
             x,
             y,
             radius: 12,
+            scale: 1,
             guardX: session.wall.x + 170 + (plotIndex % 3) * 24,
             guardY: clampedLaneY,
             speed: 180,
@@ -258,7 +262,6 @@ export class SoldierSystem {
             if (s.swingTimer > 0) s.swingTimer -= dt;
             if (s.retargetTimer > 0) s.retargetTimer -= dt;
 
-            // Exécution de l'impact au moment où le coup est porté dans l'animation
             if (s.pendingAttack && s.swingTimer <= s.pendingAttack.hitAt) {
                 const pending = s.pendingAttack;
                 s.pendingAttack = null;
@@ -301,7 +304,7 @@ export class SoldierSystem {
                 const flankOffsetY = ((s.slotSeed % 3) - 1) * 14;
 
                 if (s.unitType === 'archer') {
-                    const preferredRange = s.range - 50;
+                    const preferredRange = Math.max(80, s.range - 50);
                     const desiredX = t.x - preferredRange + (s.slotSeed - 2) * 10;
                     destX = Math.max(wallRightFace + 28, Math.min(1190, desiredX));
                     destY = Math.max(100, Math.min(678, s.guardY * 0.35 + t.y * 0.65 + flankOffsetY));
@@ -393,12 +396,15 @@ export class SoldierSystem {
 
         let strikeTarget = null;
         let bestMeleeDist = Infinity;
+        const triggerReach = s.unitType === 'tank'
+            ? Math.max(42, Math.round(s.cleaveRadius * 0.72))
+            : 42;
 
         for (const e of enemies) {
             if (e.hp <= 0) continue;
             if (!hasLineOfSightAcrossWall(s.x, s.y, e.x, e.y, wall)) continue;
             const d = Math.hypot(e.x - s.x, e.y - s.y);
-            if (d <= e.radius + 42) {
+            if (d <= e.radius + triggerReach) {
                 const effectiveDist = e === s.target ? d - 20 : d;
                 if (effectiveDist < bestMeleeDist) {
                     bestMeleeDist = effectiveDist;
@@ -465,7 +471,6 @@ export class SoldierSystem {
             return;
         }
 
-        // Résolution mêlée au moment de l'impact
         let target = pending.target;
         const maxReach = pending.type === 'tank' ? s.cleaveRadius : 56;
         const targetValid =

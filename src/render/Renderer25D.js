@@ -321,8 +321,8 @@ export class Renderer25D {
 
         const isMax = b.level >= session.maxBuildingLevel;
         const badgeText = isMax
-            ? `NV.${b.level} (${i18n.t('maxLvl')})`
-            : `NV.${b.level} • ${session.getBuildingCost(b.type, b.level + 1)}●`;
+            ? `LV.${b.level} (${i18n.t('maxLvl')})`
+            : `LV.${b.level} • ${session.getBuildingCost(b.type, b.level + 1)}●`;
 
         ctx.font = '700 10px monospace';
         ctx.textAlign = 'center';
@@ -982,6 +982,7 @@ export class Renderer25D {
         const isCavalry = type === 'cavalry';
         const isTank = type === 'tank';
         const isArcher = type === 'archer';
+        const unitScale = soldier.scale || 1;
 
         const walkFrame = this._getWalkFrame(soldier, time, isCavalry ? 13 : isTank ? 8 : 10, soldier.x * 0.1);
         const motionState = this._motionCache.get(soldier);
@@ -999,13 +1000,14 @@ export class Renderer25D {
         }
 
         const sprite = this.artBank.getSprite(spriteName, soldier.hitFlash > 0);
-        const shadowR = isCavalry ? 21 : isTank ? 18 : 13;
+        const shadowR = (isCavalry ? 21 : isTank ? 18 : 13) * unitScale;
         this._drawGroundShadow(ctx, soldier.x, soldier.y, shadowR);
 
         if (sprite) {
             ctx.save();
             ctx.translate(Math.round(soldier.x), Math.round(soldier.y + 4));
-            if (soldier.facingX < 0) ctx.scale(-1, 1);
+            const dirX = soldier.facingX < 0 ? -1 : 1;
+            ctx.scale(dirX * unitScale, unitScale);
 
             if (isAttacking) {
                 let offsetX;
@@ -1047,7 +1049,6 @@ export class Renderer25D {
 
             ctx.drawImage(sprite, Math.round(-sprite.width * 0.5), -sprite.height);
 
-            // Effets d'impact / arcs synchronisés sur la phase de frappe
             if (isAttacking && atkProgress >= 0.38 && atkProgress <= 0.86) {
                 const strikeAlpha = Math.sin(((atkProgress - 0.38) / 0.48) * Math.PI);
 
@@ -1090,10 +1091,11 @@ export class Renderer25D {
         }
 
         if (soldier.hp < soldier.maxHp) {
-            const barW = isTank ? 34 : isCavalry ? 32 : 26;
+            const barW = Math.round((isTank ? 34 : isCavalry ? 32 : 26) * unitScale);
             const ratio = Math.max(0, soldier.hp / soldier.maxHp);
             const bx = Math.round(soldier.x - barW * 0.5);
-            const by = Math.round(soldier.y - (sprite ? sprite.height : 46) - 6);
+            const spriteH = sprite ? sprite.height * unitScale : 46;
+            const by = Math.round(soldier.y - spriteH - 6);
             ctx.fillStyle = '#12111a';
             ctx.fillRect(bx - 1, by - 1, barW + 2, 5);
             ctx.fillStyle = isTank ? '#fb923c' : isCavalry ? '#fde047' : '#38bdf8';
@@ -1214,7 +1216,6 @@ export class Renderer25D {
 
             ctx.drawImage(sprite, Math.round(-sprite.width * 0.5), -sprite.height);
 
-            // Arc / effet visuel de frappe synchronisé sur la phase d'impact
             if (isAttacking && atkProgress >= 0.38 && atkProgress <= 0.85) {
                 const strikeAlpha = Math.sin(((atkProgress - 0.38) / 0.47) * Math.PI);
                 if (isArcher) {

@@ -236,10 +236,10 @@ const UI_SPRITES = {
 
 const TAB_CONFIG = {
     soldiers: {
-        branches: ['barracks', 'archery', 'stable', 'citadel']
+        branches: ['barracks', 'archery', 'stable', 'citadel', 'mason']
     },
     royal: {
-        branches: ['king', 'wall', 'mason', 'kingdom']
+        branches: ['king', 'wall', 'kingdom']
     }
 };
 
@@ -296,45 +296,52 @@ export class OverlayUI {
         this.audio = audio;
         this.onStartNextRun = onStartNextRun;
         this.container = document.getElementById('ui-overlay');
+        this.canvas = document.getElementById('game-canvas');
         this.lastSummary = null;
         this.activeTab = 'soldiers';
+
+        this._syncBounds = this._syncBounds.bind(this);
+        window.addEventListener('resize', this._syncBounds);
+        if (typeof ResizeObserver !== 'undefined' && this.canvas) {
+            this._resizeObserver = new ResizeObserver(this._syncBounds);
+            this._resizeObserver.observe(this.canvas);
+        }
+    }
+
+    _syncBounds() {
+        if (!this.container || !this.canvas) return;
+        const w = this.canvas.offsetWidth;
+        const h = this.canvas.offsetHeight;
+        if (w > 0 && h > 0) {
+            this.container.style.left = `${this.canvas.offsetLeft}px`;
+            this.container.style.top = `${this.canvas.offsetTop}px`;
+            this.container.style.width = `${w}px`;
+            this.container.style.height = `${h}px`;
+        }
     }
 
     showEndRun(summary) {
         this.lastSummary = summary;
+        this._syncBounds();
         this._render();
         this.container.classList.remove('hidden');
+        requestAnimationFrame(this._syncBounds);
     }
 
     hide() {
         this.container.classList.add('hidden');
     }
 
-    _isFrenchLocale() {
-        return (i18n.lang || navigator.language || '').toLowerCase().startsWith('fr');
-    }
-
-    _getTabTitle(tabId) {
-        if (tabId === 'soldiers') {
-            return this._isFrenchLocale() ? 'Soldats' : 'Soldiers';
-        }
-        return this._isFrenchLocale() ? 'Royale' : 'Royal';
-    }
-
     _getBranchTitle(branchId) {
-        if (branchId === 'barracks') {
-            const unitLabel = i18n.t('unitSwordsman');
-            if (unitLabel && unitLabel !== 'unitSwordsman') return unitLabel;
-            return this._isFrenchLocale() ? 'Épéiste' : 'Swordsman';
-        }
         const keyMap = {
-            king: 'branchKing',
-            wall: 'branchWall',
-            kingdom: 'branchKingdom',
+            barracks: 'branchBarracks',
             archery: 'branchArchery',
             stable: 'branchStable',
             citadel: 'branchCitadel',
-            mason: 'branchMason'
+            mason: 'branchMason',
+            king: 'branchKing',
+            wall: 'branchWall',
+            kingdom: 'branchKingdom'
         };
         const key = keyMap[branchId];
         return key ? i18n.t(key) : branchId;
@@ -369,28 +376,28 @@ export class OverlayUI {
 
     _getUpgradeSpriteKey(item) {
         const id = (item.id || '').toLowerCase();
-        if (id.includes('tank')) return 'tank';
-        if (id.includes('citadel') || id.includes('tier') || id.includes('building')) return 'citadel';
-        if (id.includes('cavalry') || id.includes('horse') || id.includes('stable')) return 'cavalry';
-        if (id.includes('archer') || id.includes('bow')) return 'archer';
-        if (id.includes('sword') || id.includes('barrack')) return 'swordsman';
-        if (id.includes('builder') || id.includes('mason') || id.includes('repair')) return 'builder';
-        if (id.includes('wall') || id.includes('thorn') || id.includes('gate')) return 'wall';
+        if (id.includes('citadel')) return 'tank';
+        if (id.includes('stable')) return 'cavalry';
+        if (id.includes('archery')) return 'archer';
+        if (id.includes('barracks')) return 'swordsman';
+        if (id.includes('mason')) return 'builder';
+        if (id.includes('wall')) return 'wall';
         if (id.includes('king')) return 'king';
-        if (id.includes('coin') || id.includes('crown') || id.includes('plot') || id.includes('gold')) return 'crown';
+        if (id.includes('building')) return 'citadel';
+        if (id.includes('coin') || id.includes('plot')) return 'crown';
         return this._getBranchSpriteKey(item.branch);
     }
 
     _renderPortrait(key, size = 'lg') {
         if (size === 'lg') {
-            if (key === 'cavalry') return renderSpriteImg('cavalry', 38, 30);
-            if (key === 'crown') return renderSpriteImg('crown', 30, 23);
-            if (key === 'wall') return renderSpriteImg('wall', 32, 29);
-            return renderSpriteImg(key, 32, 32);
+            if (key === 'cavalry') return renderSpriteImg('cavalry', 46, 38);
+            if (key === 'crown') return renderSpriteImg('crown', 34, 27);
+            if (key === 'wall') return renderSpriteImg('wall', 40, 36);
+            return renderSpriteImg(key, 40, 40);
         }
-        if (key === 'cavalry') return renderSpriteImg('cavalry', 22, 18);
-        if (key === 'crown') return renderSpriteImg('crown', 17, 13);
-        return renderSpriteImg(key, 18, 18);
+        if (key === 'cavalry') return renderSpriteImg('cavalry', 26, 21);
+        if (key === 'crown') return renderSpriteImg('crown', 20, 16);
+        return renderSpriteImg(key, 22, 22);
     }
 
     _bindTooltipEvents() {
@@ -444,12 +451,13 @@ export class OverlayUI {
                     ? 'defeatWallTitle'
                     : 'defeatKingTitle';
 
-        const crownSm = renderSpriteImg('crown', 15, 12);
-        const crownMd = renderSpriteImg('crown', 22, 17);
+        const crownSm = renderSpriteImg('crown', 18, 14);
+        const crownLg = renderSpriteImg('crown', 24, 19);
         const kingHeaderImg = renderSpriteImg('king', 32, 32);
+        const killsIcon = renderSpriteImg('swordsman', 22, 22);
 
-        const soldiersTabIcon = renderSpriteImg('swordsman', 20, 20);
-        const royalTabIcon = renderSpriteImg('crown', 20, 16);
+        const soldiersTabIcon = renderSpriteImg('swordsman', 22, 22);
+        const royalTabIcon = renderSpriteImg('crown', 22, 17);
 
         const soldiersDot = this._hasAffordableInTab('soldiers') ? '<span class="tab-dot"></span>' : '';
         const royalDot = this._hasAffordableInTab('royal') ? '<span class="tab-dot"></span>' : '';
@@ -480,47 +488,46 @@ export class OverlayUI {
                             : `Lv.${lvl} → ${lvl + 1}`;
 
                         return `
-              <div
-                class="upg-row"
-                data-tt-name="${escapeHtml(nameText)}"
-                data-tt-lvl="${escapeHtml(lvlBadge)}"
-                data-tt-desc="${escapeHtml(descText)}"
-                title="${escapeHtml(descText ? `${nameText} — ${descText}` : nameText)}"
-              >
-                <div class="upg-left">
-                  <div class="upg-mini-icon">${miniIcon}</div>
-                  <div class="upg-info">
-                    <div class="upg-top-line">
-                      <span class="upg-name">${escapeHtml(nameText)}</span>
-                      <span class="upg-lvl">Lv.${lvl}/${item.maxLevel}</span>
-                    </div>
-                    ${descText ? `<div class="upg-desc ${isRoyalTab ? 'royal' : ''}">${escapeHtml(descText)}</div>` : ''}
-                    <div class="lvl-bar">
-                      <div class="lvl-fill ${isRoyalTab ? 'royal' : ''}" style="width: ${pct}%"></div>
-                    </div>
-                  </div>
-                </div>
-                <button class="upg-btn" data-upg="${item.id}" ${!affordable ? 'disabled' : ''}>
-                  ${isMax ? i18n.t('boughtMax') : `${crownSm} ${cost}`}
-                </button>
-              </div>
-            `;
+                            <div
+                                class="upg-row"
+                                data-tt-name="${escapeHtml(nameText)}"
+                                data-tt-lvl="${escapeHtml(lvlBadge)}"
+                                data-tt-desc="${escapeHtml(descText)}"
+                            >
+                                <div class="upg-left">
+                                    <div class="upg-mini-icon">${miniIcon}</div>
+                                    <div class="upg-info">
+                                        <div class="upg-top-line">
+                                            <span class="upg-name">${escapeHtml(nameText)}</span>
+                                            <span class="upg-lvl">Lv.${lvl}/${item.maxLevel}</span>
+                                        </div>
+                                        ${descText ? `<div class="upg-desc ${isRoyalTab ? 'royal' : ''}">${escapeHtml(descText)}</div>` : ''}
+                                        <div class="lvl-bar">
+                                            <div class="lvl-fill ${isRoyalTab ? 'royal' : ''}" style="width: ${pct}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button class="upg-btn" data-upg="${item.id}" ${!affordable ? 'disabled' : ''}>
+                                    ${isMax ? i18n.t('boughtMax') : `${crownSm} ${cost}`}
+                                </button>
+                            </div>
+                        `;
                     })
                     .join('');
 
                 return `
-          <div class="unit-frame">
-            <div class="frame-header">
-              <div class="portrait-box ${isRoyalTab ? 'royal' : ''}">
-                ${portraitHtml}
-              </div>
-              <div class="frame-title">${escapeHtml(this._getBranchTitle(branchId))}</div>
-            </div>
-            <div class="upg-list">
-              ${rowsHtml}
-            </div>
-          </div>
-        `;
+                    <div class="unit-frame ${isRoyalTab ? 'royal' : ''}">
+                        <div class="frame-header">
+                            <div class="portrait-box ${isRoyalTab ? 'royal' : ''}">
+                                ${portraitHtml}
+                            </div>
+                            <div class="frame-title">${escapeHtml(this._getBranchTitle(branchId))}</div>
+                        </div>
+                        <div class="upg-list">
+                            ${rowsHtml}
+                        </div>
+                    </div>
+                `;
             })
             .join('');
 
@@ -530,68 +537,84 @@ export class OverlayUI {
             : `${i18n.t('retryLevel')} ${nextLvl}`;
 
         this.container.innerHTML = `
-      <div class="panel">
-        <div class="panel-header">
-          <div class="header-left">
-            <div class="header-king-badge">${kingHeaderImg}</div>
-            <div class="result-title ${s.isVictory ? 'victory' : 'defeat'}">
-              ${i18n.t(titleKey)}
+            <div class="upgrade-scene">
+                <header class="scene-topbar">
+                    <div class="title-banner">
+                        <div class="header-king-badge">${kingHeaderImg}</div>
+                        <div class="result-title ${s.isVictory ? 'victory' : 'defeat'}">
+                            ${i18n.t(titleKey)}
+                        </div>
+                    </div>
+                </header>
+
+                <section class="scene-stats-bar">
+                    <div class="stat-card">
+                        ${killsIcon}
+                        <div class="stat-text-group">
+                            <span class="stat-label">${i18n.t('statKills')}</span>
+                            <span class="stat-value">${s.kills}</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        ${crownLg}
+                        <div class="stat-text-group">
+                            <span class="stat-label">${i18n.t('statCrowns')}</span>
+                            <span class="stat-value gold">+${s.crownsEarned}</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card treasury">
+                        ${crownLg}
+                        <div class="stat-text-group">
+                            <span class="stat-label">TOTAL</span>
+                            <span class="stat-value gold">${this.meta.data.crowns}</span>
+                        </div>
+                    </div>
+                </section>
+
+                <nav class="scene-tabs" role="tablist">
+                    <button
+                        class="tab-btn ${this.activeTab === 'soldiers' ? 'active' : ''}"
+                        data-tab="soldiers"
+                        role="tab"
+                        aria-selected="${this.activeTab === 'soldiers'}"
+                    >
+                        ${soldiersTabIcon}
+                        <span>${i18n.t('tabSoldiers')}</span>
+                        ${soldiersDot}
+                    </button>
+                    <button
+                        class="tab-btn ${this.activeTab === 'royal' ? 'active' : ''}"
+                        data-tab="royal"
+                        role="tab"
+                        aria-selected="${this.activeTab === 'royal'}"
+                    >
+                        ${royalTabIcon}
+                        <span>${i18n.t('tabRoyal')}</span>
+                        ${royalDot}
+                    </button>
+                </nav>
+
+                <main class="scene-content">
+                    <div class="cards-grid ${isRoyalTab ? 'royal-grid' : 'soldiers-grid'}">
+                        ${framesHtml}
+                    </div>
+                </main>
+
+                <footer class="scene-footer">
+                    <button class="play-btn" id="btn-next-run">${ctaText}</button>
+                </footer>
             </div>
-          </div>
-          <div class="crown-bank">${crownMd} ${this.meta.data.crowns}</div>
-        </div>
 
-        <div class="stats-row">
-          <div class="stat-box">
-            <span class="stat-label">${i18n.t('statKills')}</span>
-            <span class="stat-value">${s.kills}</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">${i18n.t('statCrowns')}</span>
-            <span class="stat-value" style="color:#ffd166">+${s.crownsEarned} ${crownSm}</span>
-          </div>
-        </div>
-
-        <div class="tabs-bar" role="tablist">
-          <button
-            class="tab-btn ${this.activeTab === 'soldiers' ? 'active' : ''}"
-            data-tab="soldiers"
-            role="tab"
-            aria-selected="${this.activeTab === 'soldiers'}"
-          >
-            ${soldiersTabIcon}
-            <span>${this._getTabTitle('soldiers')}</span>
-            ${soldiersDot}
-          </button>
-          <button
-            class="tab-btn ${this.activeTab === 'royal' ? 'active' : ''}"
-            data-tab="royal"
-            role="tab"
-            aria-selected="${this.activeTab === 'royal'}"
-          >
-            ${royalTabIcon}
-            <span>${this._getTabTitle('royal')}</span>
-            ${royalDot}
-          </button>
-        </div>
-
-        <div class="cards-grid">
-          ${framesHtml}
-        </div>
-
-        <div class="cta-row">
-          <button class="play-btn" id="btn-next-run">${ctaText}</button>
-        </div>
-      </div>
-
-      <div class="upg-tooltip" id="upg-tooltip" role="tooltip">
-        <div class="tt-header">
-          <span class="tt-name"></span>
-          <span class="tt-lvl"></span>
-        </div>
-        <div class="tt-body"></div>
-      </div>
-    `;
+            <div class="upg-tooltip" id="upg-tooltip" role="tooltip">
+                <div class="tt-header">
+                    <span class="tt-name"></span>
+                    <span class="tt-lvl"></span>
+                </div>
+                <div class="tt-body"></div>
+            </div>
+        `;
 
         this._bindTooltipEvents();
 
