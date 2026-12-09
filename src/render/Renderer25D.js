@@ -51,7 +51,7 @@ export class Renderer25D {
 
         if (moved > 0.08) {
             state.isMoving = true;
-            state.dist += moved * 0.14 * (speed / 10);
+            state.dist += moved * 0.08 * (speed / 10);
             return Math.floor(state.dist) % 4;
         }
         state.isMoving = false;
@@ -751,7 +751,7 @@ export class Renderer25D {
         const gallopPhase = isDashing
             ? 2
             : isMoving
-                ? Math.floor(time * 13) % 4
+                ? Math.floor(time * 9.5) % 4
                 : -1;
 
         const bodyBob =
@@ -762,7 +762,7 @@ export class Renderer25D {
                     : 0;
 
         const riderBob = bodyBob + (gallopPhase === 2 ? -1 : 0);
-        const windWave = Math.round(Math.sin(time * (isMoving || isDashing ? 16 : 5)) * 1.3);
+        const windWave = Math.round(Math.sin(time * (isMoving || isDashing ? 14 : 5)) * 1.2);
 
         ctx.save();
         ctx.translate(Math.round(x), Math.round(y + 3));
@@ -783,41 +783,68 @@ export class Renderer25D {
         px(tailReach, -17 + bodyBob, 4, 9 + windWave, '#a8b5c7');
         px(tailReach + 1, -17 + bodyBob, 3, 7 + windWave, '#fff8eb');
 
-        let backFarX = -10;
-        let backFarY = -2;
-        let frontFarX = 8;
-        let frontFarY = -2;
+        // Paires de jambes regroupées naturellement en profondeur (avant/arrière)
+        let backNearX = -11;
+        let backNearY = -1;
+        let backFarX = -9;
+        let backFarY = -1;
+        let frontNearX = 7;
+        let frontNearY = -1;
+        let frontFarX = 9;
+        let frontFarY = -1;
 
         if (gallopPhase === 0) {
-            backFarX = -6;
-            backFarY = -3;
-            frontFarX = 11;
-            frontFarY = -4;
-        } else if (gallopPhase === 1) {
-            backFarX = -12;
+            // Appui antérieur, postérieurs regroupés en poussée
+            backNearX = -12;
+            backNearY = -3;
+            backFarX = -10;
             backFarY = -4;
-            frontFarX = 6;
+            frontNearX = 9;
+            frontNearY = -1;
+            frontFarX = 7;
             frontFarY = -2;
+        } else if (gallopPhase === 1) {
+            // Rassembler sous le corps (jambes repliées)
+            backNearX = -7;
+            backNearY = -3;
+            backFarX = -6;
+            backFarY = -4;
+            frontNearX = 5;
+            frontNearY = -4;
+            frontFarX = 6;
+            frontFarY = -3;
         } else if (gallopPhase === 2) {
-            backFarX = -15;
+            // Extension / projection vers l'avant
+            backNearX = -14;
+            backNearY = -4;
+            backFarX = -12;
             backFarY = -5;
-            frontFarX = 13;
-            frontFarY = -5;
+            frontNearX = 12;
+            frontNearY = -5;
+            frontFarX = 10;
+            frontFarY = -4;
         } else if (gallopPhase === 3) {
+            // Réception postérieure
+            backNearX = -9;
+            backNearY = -1;
             backFarX = -8;
             backFarY = -2;
-            frontFarX = 4;
-            frontFarY = -3;
+            frontNearX = 8;
+            frontNearY = -3;
+            frontFarX = 9;
+            frontFarY = -2;
         }
 
-        px(backFarX - 1, -10 + bodyBob, 4, 8, '#12111a');
-        px(backFarX, -9 + bodyBob, 3, 7, '#8b98ad');
+        // Jambes côté opposé (arrière-plan, ombrées et partiellement cachées derrière les jambes proches)
+        px(backFarX - 1, -10 + bodyBob, 4, backFarY + 10 - bodyBob, '#12111a');
+        px(backFarX, -9 + bodyBob, 3, backFarY + 9 - bodyBob, '#64748b');
         px(backFarX, backFarY, 4, 2, '#252838');
 
-        px(frontFarX - 1, -10 + bodyBob, 4, 8, '#12111a');
-        px(frontFarX, -9 + bodyBob, 3, 7, '#8b98ad');
+        px(frontFarX - 1, -10 + bodyBob, 4, frontFarY + 10 - bodyBob, '#12111a');
+        px(frontFarX, -9 + bodyBob, 3, frontFarY + 9 - bodyBob, '#64748b');
         px(frontFarX, frontFarY, 4, 2, '#252838');
 
+        // Corps du destrier
         px(-14, -20 + bodyBob, 27, 11, '#12111a');
         px(-13, -19 + bodyBob, 25, 9, '#e5ecf5');
         px(-12, -19 + bodyBob, 23, 4, '#fff8eb');
@@ -866,45 +893,18 @@ export class Renderer25D {
         px(-5, -21 + bodyBob, 3, 2, '#fde047');
         px(1, -21 + bodyBob, 2, 2, '#fde047');
 
-        let backNearX = -12;
-        let backNearY = -2;
-        let frontNearX = 6;
-        let frontNearY = -2;
-
-        if (gallopPhase === 0) {
-            backNearX = -14;
-            backNearY = -4;
-            frontNearX = 5;
-            frontNearY = -2;
-        } else if (gallopPhase === 1) {
-            backNearX = -8;
-            backNearY = -2;
-            frontNearX = 11;
-            frontNearY = -4;
-        } else if (gallopPhase === 2) {
-            backNearX = -16;
-            backNearY = -5;
-            frontNearX = 14;
-            frontNearY = -6;
-        } else if (gallopPhase === 3) {
-            backNearX = -6;
-            backNearY = -3;
-            frontNearX = 9;
-            frontNearY = -3;
-        }
-
-        px(backNearX - 1, -10 + bodyBob, 5, 9, '#12111a');
-        px(backNearX, -9 + bodyBob, 4, 7, '#f4f7fb');
-        px(backNearX + 2, -9 + bodyBob, 2, 7, '#fff8eb');
-        px(backNearX, -5 + bodyBob, 4, 2, '#8b98ad');
+        // Jambes premier plan
+        px(backNearX - 1, -10 + bodyBob, 5, backNearY + 10 - bodyBob, '#12111a');
+        px(backNearX, -9 + bodyBob, 4, backNearY + 9 - bodyBob, '#f4f7fb');
+        px(backNearX + 2, -9 + bodyBob, 2, backNearY + 9 - bodyBob, '#fff8eb');
         px(backNearX, backNearY, 4, 2, '#252838');
 
-        px(frontNearX - 1, -10 + bodyBob, 5, 9, '#12111a');
-        px(frontNearX, -9 + bodyBob, 4, 7, '#f4f7fb');
-        px(frontNearX + 2, -9 + bodyBob, 2, 7, '#fff8eb');
-        px(frontNearX, -5 + bodyBob, 4, 2, '#8b98ad');
+        px(frontNearX - 1, -10 + bodyBob, 5, frontNearY + 10 - bodyBob, '#12111a');
+        px(frontNearX, -9 + bodyBob, 4, frontNearY + 9 - bodyBob, '#f4f7fb');
+        px(frontNearX + 2, -9 + bodyBob, 2, frontNearY + 9 - bodyBob, '#fff8eb');
         px(frontNearX, frontNearY, 4, 2, '#252838');
 
+        // Cavalier (Le Roi)
         px(-2, -19 + riderBob, 5, 9, '#12111a');
         px(-1, -18 + riderBob, 4, 7, '#8b98ad');
         px(0, -18 + riderBob, 2, 6, '#cbd5e1');
@@ -984,7 +984,7 @@ export class Renderer25D {
         const isArcher = type === 'archer';
         const unitScale = soldier.scale || 1;
 
-        const walkFrame = this._getWalkFrame(soldier, time, isCavalry ? 13 : isTank ? 8 : 10, soldier.x * 0.1);
+        const walkFrame = this._getWalkFrame(soldier, time, isCavalry ? 12 : isTank ? 8 : 10, soldier.x * 0.1);
         const motionState = this._motionCache.get(soldier);
         const isMoving = motionState ? motionState.isMoving : false;
         const isAttacking = soldier.swingTimer > 0;
@@ -1132,7 +1132,7 @@ export class Renderer25D {
         const isArcher = type === 'skeleton_archer';
         const isBoss = type === 'boss';
 
-        const animSpeed = isBoss ? 7 : isBomber ? 14 : isTank ? 8 : 11;
+        const animSpeed = isBoss ? 8 : isBomber ? 13 : isTank ? 8 : 10;
         const walkFrame = this._getWalkFrame(enemy, time, animSpeed, enemy.x * 0.08);
         const isAttacking = enemy.swingTimer > 0;
         const atkProgress = isAttacking ? this._getAttackProgress(enemy) : 0;
