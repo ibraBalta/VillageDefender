@@ -30,8 +30,8 @@ export const UPGRADE_DEFS = [
     { id: 'wallHp', branch: 'wall', maxLevel: 25, baseCost: 10, costMult: 1.20 },
     { id: 'wallThorns', branch: 'wall', maxLevel: 15, baseCost: 14, costMult: 1.25 },
 
-    // Onglet Royale : Le Royaume
-    { id: 'plotSlots', branch: 'kingdom', maxLevel: 13, baseCost: 22, costMult: 1.24 },
+    // Onglet Royale : Le Royaume (4 emplacements de base + 12 améliorations = 16 max)
+    { id: 'plotSlots', branch: 'kingdom', maxLevel: 12, baseCost: 22, costMult: 1.24 },
     { id: 'maxBuildingLvl', branch: 'kingdom', maxLevel: 7, baseCost: 24, costMult: 1.32 },
     { id: 'startingCoins', branch: 'kingdom', maxLevel: 20, baseCost: 11, costMult: 1.21 }
 ];
@@ -217,12 +217,12 @@ export class MetaProgression {
             kingAttackCooldown: 0.46,
             kingMagnetRadius: 135,
 
-            // La Muraille & Le Royaume
+            // La Muraille & Le Royaume (4 emplacements et 60 gold de départ)
             wallMaxHp: Math.round((520 + u.wallHp * 110) * Math.pow(1.045, u.wallHp)),
             wallThornsRatio: Number((u.wallThorns * 0.12).toFixed(2)),
-            unlockedPlots: Math.min(16, 3 + u.plotSlots),
+            unlockedPlots: Math.min(16, 4 + u.plotSlots),
             maxBuildingLevel: 3 + u.maxBuildingLvl,
-            startingCoins: 45 + u.startingCoins * 15,
+            startingCoins: 60 + u.startingCoins * 15,
 
             // Épéiste (frontline polyvalente)
             swordsmanDamage: Math.round((16 + u.barracksPower * 5) * Math.pow(1.045, u.barracksPower)),
