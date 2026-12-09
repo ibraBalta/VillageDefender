@@ -195,7 +195,10 @@ export class Renderer25D {
             ctx.drawImage(this.artBank.vignetteCanvas, 0, 0);
         }
 
-        // 10. Textes flottants & Roue holographique
+        // 10. Compteur de préparation sur le terrain (à droite du mur)
+        this._drawPrepOverlay(ctx, session);
+
+        // 11. Textes flottants & Roue holographique
         this._drawFloatingTexts(ctx, session.floatingTexts);
 
         for (const plot of session.plots) {
@@ -205,8 +208,85 @@ export class Renderer25D {
             }
         }
 
-        // 11. HUD Moderne Forgé
+        // 12. HUD Moderne Forgé
         this._drawHUD(ctx, session);
+
+        ctx.restore();
+    }
+
+    _drawPrepOverlay(ctx, session) {
+        const prepDuration = session.prepDuration || 0;
+        if (prepDuration <= 0 || session.time >= prepDuration) return;
+
+        const fieldLeft = session.wall.x + session.wall.halfThickness;
+        const centerX = Math.round((fieldLeft + this.width) * 0.5);
+        const centerY = Math.round(this.height * 0.5 + 12);
+
+        const remaining = Math.max(0, prepDuration - session.time);
+        const secs = Math.ceil(remaining);
+        const isUrgent = secs <= 3;
+        const pulse = 0.5 + 0.5 * Math.sin(session.time * (isUrgent ? 14 : 5));
+        const ratio = Math.max(0, Math.min(1, remaining / prepDuration));
+
+        const rawTitle = i18n.t('prepCountdownTitle');
+        const titleText = rawTitle && rawTitle !== 'prepCountdownTitle'
+            ? rawTitle
+            : 'PREPARE YOUR DEFENSES';
+
+        const boxW = 340;
+        const boxH = 96;
+        const bx = Math.round(centerX - boxW * 0.5);
+        const by = Math.round(centerY - boxH * 0.5);
+
+        ctx.save();
+
+        // Ombre portée
+        ctx.fillStyle = 'rgba(10, 11, 18, 0.55)';
+        ctx.fillRect(bx + 4, by + 5, boxW, boxH);
+
+        // Panneau forgé semi-transparent
+        ctx.fillStyle = 'rgba(18, 17, 26, 0.84)';
+        ctx.fillRect(bx, by, boxW, boxH);
+
+        ctx.strokeStyle = isUrgent ? '#fb923c' : '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, boxW, boxH);
+
+        ctx.strokeStyle = 'rgba(255, 248, 235, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 3, by + 3, boxW - 6, boxH - 6);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Titre supérieur
+        ctx.font = '800 13px monospace';
+        ctx.fillStyle = '#12111a';
+        ctx.fillText(titleText, centerX + 1, by + 22);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(titleText, centerX, by + 21);
+
+        // Grand chronomètre central
+        const timerStr = `00:${secs < 10 ? '0' : ''}${secs}`;
+        ctx.font = '900 34px monospace';
+        ctx.fillStyle = '#12111a';
+        ctx.fillText(timerStr, centerX + 2, by + 55);
+        ctx.fillStyle = isUrgent
+            ? (pulse > 0.5 ? '#f43f5e' : '#fb923c')
+            : '#fff8eb';
+        ctx.fillText(timerStr, centerX, by + 53);
+
+        // Barre de décompte
+        const barW = boxW - 44;
+        const barH = 6;
+        const barX = Math.round(centerX - barW * 0.5);
+        const barY = by + 77;
+        ctx.fillStyle = '#12111a';
+        ctx.fillRect(barX, barY, barW, barH);
+        ctx.fillStyle = isUrgent ? '#f43f5e' : '#ca8a04';
+        ctx.fillRect(barX + 1, barY + 1, Math.round((barW - 2) * ratio), barH - 2);
+        ctx.fillStyle = isUrgent ? '#fb923c' : '#fde047';
+        ctx.fillRect(barX + 1, barY + 1, Math.round((barW - 2) * ratio), 2);
 
         ctx.restore();
     }
@@ -794,7 +874,6 @@ export class Renderer25D {
         let frontFarY = -1;
 
         if (gallopPhase === 0) {
-            // Appui antérieur, postérieurs regroupés en poussée
             backNearX = -12;
             backNearY = -3;
             backFarX = -10;
@@ -804,7 +883,6 @@ export class Renderer25D {
             frontFarX = 7;
             frontFarY = -2;
         } else if (gallopPhase === 1) {
-            // Rassembler sous le corps (jambes repliées)
             backNearX = -7;
             backNearY = -3;
             backFarX = -6;
@@ -814,7 +892,6 @@ export class Renderer25D {
             frontFarX = 6;
             frontFarY = -3;
         } else if (gallopPhase === 2) {
-            // Extension / projection vers l'avant
             backNearX = -14;
             backNearY = -4;
             backFarX = -12;
@@ -824,7 +901,6 @@ export class Renderer25D {
             frontFarX = 10;
             frontFarY = -4;
         } else if (gallopPhase === 3) {
-            // Réception postérieure
             backNearX = -9;
             backNearY = -1;
             backFarX = -8;
@@ -835,7 +911,7 @@ export class Renderer25D {
             frontFarY = -2;
         }
 
-        // Jambes côté opposé (arrière-plan, ombrées et partiellement cachées derrière les jambes proches)
+        // Jambes côté opposé
         px(backFarX - 1, -10 + bodyBob, 4, backFarY + 10 - bodyBob, '#12111a');
         px(backFarX, -9 + bodyBob, 3, backFarY + 9 - bodyBob, '#64748b');
         px(backFarX, backFarY, 4, 2, '#252838');
@@ -1421,7 +1497,9 @@ export class Renderer25D {
     }
 
     _drawAtmosphericLighting(ctx, session) {
-        const progress = Math.min(1, session.time / session.levelDuration);
+        const prepDuration = session.prepDuration || 0;
+        const waveTime = Math.max(0, session.time - prepDuration);
+        const progress = Math.min(1, waveTime / session.levelDuration);
         const isBossPhase = session.bossSpawned;
 
         if (isBossPhase) {
@@ -1547,10 +1625,14 @@ export class Renderer25D {
                 `${i18n.t('boss')} (${Math.ceil(session.bossRef.hp)})`
             );
         } else {
-            const remaining = Math.max(0, session.levelDuration - session.time);
+            const prepDuration = session.prepDuration || 0;
+            const waveTime = Math.max(0, session.time - prepDuration);
+            const remaining = Math.max(0, session.levelDuration - waveTime);
             const timeRatio = 1 - remaining / session.levelDuration;
             const secs = Math.ceil(remaining);
-            const timeLabel = `00:${secs < 10 ? '0' : ''}${secs}  →  ${i18n.t('boss')}`;
+            const mins = Math.floor(secs / 60);
+            const remSecs = secs % 60;
+            const timeLabel = `${mins < 10 ? '0' : ''}${mins}:${remSecs < 10 ? '0' : ''}${remSecs}  →  ${i18n.t('boss')}`;
             this._drawForgedBar(
                 ctx,
                 552,

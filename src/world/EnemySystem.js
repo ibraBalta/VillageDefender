@@ -2,10 +2,14 @@ import { moveWithWallCollision, hasLineOfSightAcrossWall } from './physics.js';
 
 export class EnemySystem {
     static updateSpawner(session, dt) {
-        const progress = Math.min(1, session.time / session.levelDuration);
+        const prepDuration = session.prepDuration || 0;
+        const waveTime = session.time - prepDuration;
+        if (waveTime < 0) return;
 
-        if (session.time < session.levelDuration) {
-            const targetSpawned = Math.floor(Math.pow(progress, 1.15) * session.totalWaveEnemies);
+        const progress = Math.min(1, waveTime / session.levelDuration);
+
+        if (waveTime < session.levelDuration) {
+            const targetSpawned = Math.floor(Math.pow(progress, 1.05) * session.totalWaveEnemies);
             while (session.enemiesSpawned < targetSpawned) {
                 this.spawnWaveEnemy(session, progress);
                 session.enemiesSpawned++;
@@ -18,30 +22,30 @@ export class EnemySystem {
             this.spawnBoss(session);
         } else if (session.bossRef && session.bossRef.hp > 0) {
             session.spawnAccumulator += dt;
-            if (session.spawnAccumulator >= 4.2) {
+            if (session.spawnAccumulator >= 2.6) {
                 session.spawnAccumulator = 0;
-                this.spawnWaveEnemy(session, 0.5);
+                this.spawnWaveEnemy(session, 0.6);
             }
         }
     }
 
     static spawnWaveEnemy(session, progress) {
-        const scale = 1 + (session.level - 1) * 0.35;
+        const scale = 1.35 + (session.level - 1) * 0.45;
         const spawnX = 1265;
         const spawnY = 110 + Math.random() * 550;
         const roll = Math.random();
 
-        if (progress > 0.45 && roll < 0.18) {
+        if (progress > 0.25 && roll < 0.22) {
             session.enemies.push({
                 type: 'saboteur',
                 x: spawnX,
                 y: spawnY,
                 radius: 16,
                 height: 36,
-                speed: 145 + Math.min(40, session.level * 4),
-                hp: Math.round(28 * scale),
-                maxHp: Math.round(28 * scale),
-                damage: Math.round(42 * scale),
+                speed: 155 + Math.min(45, session.level * 4),
+                hp: Math.round(32 * scale),
+                maxHp: Math.round(32 * scale),
+                damage: Math.round(48 * scale),
                 attackCooldown: 1.0,
                 attackTimer: 0,
                 swingTimer: 0,
@@ -52,18 +56,18 @@ export class EnemySystem {
                 crownValue: 2,
                 hitFlash: 0
             });
-        } else if (progress > 0.22 && roll < 0.38) {
+        } else if (progress > 0.10 && roll < 0.45) {
             session.enemies.push({
                 type: 'brute',
                 x: spawnX,
                 y: spawnY,
                 radius: 24,
                 height: 54,
-                speed: 54 + Math.min(20, session.level * 2),
-                hp: Math.round(115 * scale),
-                maxHp: Math.round(115 * scale),
-                damage: Math.round(22 * scale),
-                attackCooldown: 1.3,
+                speed: 60 + Math.min(22, session.level * 2.5),
+                hp: Math.round(130 * scale),
+                maxHp: Math.round(130 * scale),
+                damage: Math.round(26 * scale),
+                attackCooldown: 1.15,
                 attackTimer: 0,
                 swingTimer: 0,
                 pendingAttack: null,
@@ -72,20 +76,20 @@ export class EnemySystem {
                 crownValue: 3,
                 hitFlash: 0
             });
-        } else if (progress > 0.12 && roll < 0.62) {
+        } else if (progress > 0.05 && roll < 0.70) {
             session.enemies.push({
                 type: 'skeleton_archer',
                 x: spawnX,
                 y: spawnY,
                 radius: 16,
                 height: 44,
-                speed: 74 + Math.min(25, session.level * 2.5),
-                hp: Math.round(30 * scale),
-                maxHp: Math.round(30 * scale),
-                damage: Math.round(12 * scale),
-                attackRange: 235,
-                attackCooldown: 1.75,
-                attackTimer: 0.35,
+                speed: 80 + Math.min(28, session.level * 3),
+                hp: Math.round(35 * scale),
+                maxHp: Math.round(35 * scale),
+                damage: Math.round(14 * scale),
+                attackRange: 245,
+                attackCooldown: 1.45,
+                attackTimer: 0.3,
                 swingTimer: 0,
                 pendingAttack: null,
                 facingX: -1,
@@ -100,11 +104,11 @@ export class EnemySystem {
                 y: spawnY,
                 radius: 16,
                 height: 36,
-                speed: 92 + Math.min(35, session.level * 3),
-                hp: Math.round(36 * scale),
-                maxHp: Math.round(36 * scale),
-                damage: Math.round(10 * scale),
-                attackCooldown: 0.95,
+                speed: 102 + Math.min(38, session.level * 3.5),
+                hp: Math.round(42 * scale),
+                maxHp: Math.round(42 * scale),
+                damage: Math.round(12 * scale),
+                attackCooldown: 0.85,
                 attackTimer: 0,
                 swingTimer: 0,
                 pendingAttack: null,
@@ -117,23 +121,23 @@ export class EnemySystem {
     }
 
     static spawnBoss(session) {
-        const scale = 1 + (session.level - 1) * 0.45;
+        const scale = 1.4 + (session.level - 1) * 0.55;
         const boss = {
             type: 'boss',
             x: 1240,
             y: 380,
             radius: 42,
             height: 112,
-            speed: 44,
+            speed: 52,
             hp: Math.round(780 * scale),
             maxHp: Math.round(780 * scale),
             damage: Math.round(34 * scale),
-            attackCooldown: 1.4,
+            attackCooldown: 1.2,
             attackTimer: 0,
             swingTimer: 0,
             pendingAttack: null,
             pendingSlam: null,
-            slamTimer: 3.5,
+            slamTimer: 2.8,
             facingX: -1,
             coinDrop: 25,
             crownValue: 0,
@@ -194,7 +198,7 @@ export class EnemySystem {
             if (e.type === 'boss') {
                 e.slamTimer -= dt;
                 if (e.slamTimer <= 0 && !e.pendingSlam) {
-                    e.slamTimer = 4.6;
+                    e.slamTimer = 3.8;
                     const slamDuration = 0.55;
                     e.swingTimer = slamDuration;
                     e.pendingSlam = { hitAt: slamDuration * 0.55 };
@@ -356,7 +360,7 @@ export class EnemySystem {
 
             if (!targetWall) {
                 if (!target || target.hp <= 0) {
-                    const range = e.attackRange || 235;
+                    const range = e.attackRange || 245;
                     let bestDist = range;
                     target = null;
 
@@ -483,7 +487,7 @@ export class EnemySystem {
 
     static _updateSkeletonArcher(session, e, wallRightFace, dt) {
         const { soldiers, king, wall } = session;
-        const range = e.attackRange || 235;
+        const range = e.attackRange || 245;
 
         let target = null;
         let targetWall = false;
@@ -585,7 +589,6 @@ export class EnemySystem {
         for (let i = arrows.length - 1; i >= 0; i--) {
             const a = arrows[i];
 
-            // Garantit un vecteur vitesse initial même si l'arrow vient d'un autre système
             if (a.vx === undefined || a.vy === undefined) {
                 const initX = a.target ? a.target.x : (a.targetX ?? a.x + (a.isEnemy ? -100 : 100));
                 const initY = a.target ? a.target.y - 18 : (a.targetY ?? a.y);
@@ -651,14 +654,12 @@ export class EnemySystem {
                         continue;
                     }
                 } else {
-                    // Cible morte : la flèche continue sa trajectoire en ligne droite
                     a.target = null;
                 }
 
                 a.x += a.vx * dt;
                 a.y += a.vy * dt;
 
-                // Impact sur le mur ou un autre allié sur la trajectoire
                 if (!a.target) {
                     if (a.x <= wallRightFace && (a.y <= wall.gateTopY || a.y >= wall.gateBottomY)) {
                         session.spawnParticles(wallRightFace, a.y, '#9aa5b1', 4);
@@ -720,7 +721,6 @@ export class EnemySystem {
                 a.x += a.vx * dt;
                 a.y += a.vy * dt;
             } else {
-                // Cible morte : la flèche continue sa course et peut toucher un ennemi derrière
                 a.target = null;
                 a.x += a.vx * dt;
                 a.y += a.vy * dt;

@@ -179,6 +179,17 @@ export class BuildingSystem {
         session.coins += refund;
         plot.building = null;
 
+        // Supprime uniquement les ouvriers sortis de ce bâtiment
+        if (b.type === 'mason') {
+            for (let i = session.builders.length - 1; i >= 0; i--) {
+                if (session.builders[i].plotIndex === plot.index) {
+                    const builder = session.builders[i];
+                    session.spawnParticles(builder.x, builder.y, '#52b788', 8);
+                    session.builders.splice(i, 1);
+                }
+            }
+        }
+
         session.audio.playCoin(session.coinCombo++);
         session.spawnParticles(plot.x, plot.y, '#ffd166', 16);
         session.addFloatingText(plot.x, plot.y - 44, `${i18n.t('demolishedText')} +${refund}●`, '#ffd166');

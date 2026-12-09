@@ -24,6 +24,7 @@ export class GameSession {
 
         this.level = level;
         this.time = 0;
+        this.prepDuration = 10.0;
         this.levelDuration = 60.0;
         this.isOver = false;
         this.endResult = null;
@@ -34,7 +35,7 @@ export class GameSession {
         this.kills = 0;
         this.crownScoreFromKills = 0;
 
-        this.totalWaveEnemies = 42 + level * 12;
+        this.totalWaveEnemies = 100 + level * 100;
         this.enemiesSpawned = 0;
         this.spawnAccumulator = 0;
         this.bossSpawned = false;
@@ -53,8 +54,8 @@ export class GameSession {
             gateFlash: 0
         };
 
-        this.unitSpawnInterval = 6.0;
-        this.unitSpawnTimer = 4.2;
+        this.unitSpawnInterval = 8.0;
+        this.unitSpawnTimer = 0;
 
         this.maxBuildingLevel = stats.maxBuildingLevel;
         this.plots = BuildingSystem.createPlots(stats.unlockedPlots);
