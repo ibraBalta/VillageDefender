@@ -1,24 +1,25 @@
 import { cgSDK } from '../sdk/crazygames.js';
+import { TOTAL_DISPLAYED_LEVELS, getLevelConfig } from './LevelConfig.js';
 
 const SAVE_KEY = 'bastion25d_meta_v2';
 
 export const UPGRADE_DEFS = [
-    // Onglet Soldats : Épéiste (1 amélioration : ++dégâts et ++hp)
+    // Onglet Soldats : Épéiste
     { id: 'barracksPower', branch: 'barracks', maxLevel: 15, baseCost: 12, costMult: 1.44 },
 
-    // Onglet Soldats : Archer (2 améliorations : +++dégâts & +hp, +range)
+    // Onglet Soldats : Archer
     { id: 'archeryPower', branch: 'archery', maxLevel: 15, baseCost: 14, costMult: 1.44 },
     { id: 'archeryRange', branch: 'archery', maxLevel: 12, baseCost: 15, costMult: 1.48 },
 
-    // Onglet Soldats : Cavalier (2 améliorations : ++dégâts & ++hp, +vitesse)
+    // Onglet Soldats : Cavalier
     { id: 'stablePower', branch: 'stable', maxLevel: 15, baseCost: 15, costMult: 1.45 },
     { id: 'stableSpeed', branch: 'stable', maxLevel: 12, baseCost: 15, costMult: 1.48 },
 
-    // Onglet Soldats : Tank (2 améliorations : +dégâts & +++hp, +taille & +zone de dégâts)
+    // Onglet Soldats : Tank
     { id: 'citadelPower', branch: 'citadel', maxLevel: 15, baseCost: 15, costMult: 1.45 },
     { id: 'citadelSize', branch: 'citadel', maxLevel: 10, baseCost: 18, costMult: 1.52 },
 
-    // Onglet Soldats : Ouvrier (1 amélioration : vitesse de réparation + santé réparée)
+    // Onglet Soldats : Ouvrier
     { id: 'masonEfficiency', branch: 'mason', maxLevel: 15, baseCost: 13, costMult: 1.44 },
 
     // Onglet Royale : Le Roi
@@ -45,6 +46,7 @@ export class MetaProgression {
             crowns: 0,
             currentLevel: 1,
             highestLevel: 1,
+            completedLevels: [],
             upgrades: {
                 barracksPower: 0,
                 archeryPower: 0,
@@ -69,16 +71,83 @@ export class MetaProgression {
         const saved = cgSDK.loadData(SAVE_KEY, null);
         const base = this._defaultData();
         if (!saved) return base;
-        return {
+
+        const highestLevel = Math.max(1, Number(saved.highestLevel) || 1);
+        let completedLevels = Array.isArray(saved.completedLevels)
+            ? [...new Set(saved.completedLevels.map(Number).filter((n) => n >= 1))]
+            : [];
+
+        if (!Array.isArray(saved.completedLevels) && highestLevel > 1) {
+            for (let l = 1; l < highestLevel; l++) {
+                if (!getLevelConfig(l).isEmpty) {
+                    completedLevels.push(l);
+                }
+            }
+        }
+
+        completedLevels.sort((a, b) => a - b);
+
+        const data = {
             crowns: Number(saved.crowns) || 0,
             currentLevel: Math.max(1, Number(saved.currentLevel) || 1),
-            highestLevel: Math.max(1, Number(saved.highestLevel) || 1),
+            highestLevel,
+            completedLevels,
             upgrades: { ...base.upgrades, ...(saved.upgrades || {}) }
         };
+
+        if (
+            data.completedLevels.includes(data.currentLevel) ||
+            getLevelConfig(data.currentLevel).isEmpty
+        ) {
+            const nextPlayable = this._findNextPlayableLevel(data.completedLevels);
+            if (nextPlayable !== null) {
+                data.currentLevel = nextPlayable;
+            }
+        }
+
+        return data;
+    }
+
+    _findNextPlayableLevel(completedList = this.data.completedLevels) {
+        for (let lvl = 1; lvl <= TOTAL_DISPLAYED_LEVELS; lvl++) {
+            const cfg = getLevelConfig(lvl);
+            if (!cfg.isEmpty && !completedList.includes(lvl)) {
+                return lvl;
+            }
+        }
+        return null;
     }
 
     save() {
         cgSDK.saveData(SAVE_KEY, this.data);
+    }
+
+    isLevelCompleted(level) {
+        return this.data.completedLevels.includes(level);
+    }
+
+    getHighestUnlockedLevel() {
+        const maxCompleted =
+            this.data.completedLevels.length > 0 ? Math.max(...this.data.completedLevels) : 0;
+        return Math.max(1, this.data.highestLevel, maxCompleted + 1);
+    }
+
+    isLevelPlayable(level) {
+        const cfg = getLevelConfig(level);
+        if (cfg.isEmpty) return false;
+        if (this.isLevelCompleted(level)) return false;
+        return level <= this.getHighestUnlockedLevel();
+    }
+
+    hasAnyPlayableLevel() {
+        return this._findNextPlayableLevel() !== null;
+    }
+
+    selectLevel(level) {
+        if (!this.isLevelPlayable(level)) return false;
+        this.data.currentLevel = level;
+        this.save();
+        return true;
     }
 
     getUpgradeLevel(id) {
@@ -115,11 +184,22 @@ export class MetaProgression {
         this.save();
     }
 
-    recordVictory() {
-        this.data.currentLevel += 1;
-        if (this.data.currentLevel > this.data.highestLevel) {
-            this.data.highestLevel = this.data.currentLevel;
+    recordVictory(levelPlayed = this.data.currentLevel) {
+        if (!this.data.completedLevels.includes(levelPlayed)) {
+            this.data.completedLevels.push(levelPlayed);
+            this.data.completedLevels.sort((a, b) => a - b);
         }
+
+        const nextUnlocked = levelPlayed + 1;
+        if (nextUnlocked > this.data.highestLevel) {
+            this.data.highestLevel = nextUnlocked;
+        }
+
+        const nextPlayable = this._findNextPlayableLevel();
+        if (nextPlayable !== null) {
+            this.data.currentLevel = nextPlayable;
+        }
+
         this.save();
     }
 
@@ -128,43 +208,36 @@ export class MetaProgression {
         const tankScale = 1 + u.citadelSize * 0.08;
 
         return {
-            // Roi
             kingDamage: 35 + u.kingDamage * 8,
             kingMaxHp: 110 + u.kingHp * 30,
             kingVillageRegen: 6 + u.kingHp * 2,
             kingSpeed: 250,
             kingMagnetRadius: 130,
 
-            // Muraille & Royaume
             wallMaxHp: 450 + u.wallHp * 140,
             wallThornsRatio: u.wallThorns * 0.15,
             unlockedPlots: Math.min(16, 2 + u.plotSlots),
             maxBuildingLevel: 2 + u.maxBuildingLvl,
             startingCoins: 25 + u.startingCoins * 15,
 
-            // Épéiste (Swordsman : ++dégâts et ++hp)
             swordsmanDamage: 18 + u.barracksPower * 10,
             swordsmanHp: 90 + u.barracksPower * 45,
 
-            // Archer (+++dégâts & +hp, +range)
             archerDamage: 15 + u.archeryPower * 12,
             archerHp: 55 + u.archeryPower * 18,
             archerCooldown: 1.05,
             archerRange: 300 + u.archeryRange * 24,
 
-            // Cavalier (++dégâts & ++hp, +vitesse)
             cavalryDamage: 26 + u.stablePower * 12,
             cavalryHp: 115 + u.stablePower * 45,
             cavalrySpeed: 260 + u.stableSpeed * 18,
 
-            // Tank (Sans armure, +dégâts & +++hp, +taille & +zone de dégâts)
             tankHp: 340 + u.citadelPower * 115,
             tankDamage: 22 + u.citadelPower * 6,
             tankScale,
             tankCleaveRadius: Math.round(68 * (1 + u.citadelSize * 0.1)),
             tankRadius: Math.round(16 * (1 + u.citadelSize * 0.06)),
 
-            // Ouvrier (vitesse de réparation + santé par vague de réparation)
             builderRepair: 18 + u.masonEfficiency * 10,
             builderCooldown: Math.max(0.45, 1.55 * Math.pow(0.91, u.masonEfficiency)),
             builderSpeed: 175 + u.masonEfficiency * 8

@@ -1,14 +1,14 @@
 const DICTIONARY = {
     en: {
-        level: 'LEVEL',
+        level: 'LVL',
         wall: 'WALL',
         king: 'KING',
         spawnBar: 'SPAWN',
         spawnUnitShort: 'UNIT',
         boss: 'BOSS',
         bossIncoming: 'BOSS INCOMING!',
-        dashReady: 'DASH [SPACE]',
-        dashCooldown: 'DASH',
+        prepCountdownTitle: 'PREPARE YOUR DEFENSES',
+        surrender: 'SURRENDER',
         controlsDesktop: 'Move: WASD / ZQSD / Arrows  •  Dash: Space  •  Build / Upgrade: Stand on pad + Click',
         controlsMobile: 'Drag left side to move  •  Tap right side to Dash  •  Tap pad options to Build / Upgrade',
         plotEmpty: 'BUILD',
@@ -29,6 +29,7 @@ const DICTIONARY = {
         victoryTitle: 'LEVEL CLEARED!',
         defeatWallTitle: 'THE WALL HAS FALLEN',
         defeatKingTitle: 'THE KING HAS FALLEN',
+        defeatSurrenderTitle: 'RETREAT CALLED',
         statKills: 'Monsters Slain',
         statBoss: 'Boss Bonus',
         statCrowns: 'Crowns Earned',
@@ -38,6 +39,15 @@ const DICTIONARY = {
         // Tabs
         tabSoldiers: 'SOLDIERS',
         tabRoyal: 'ROYAL',
+        tabLevels: 'LEVELS',
+
+        // Levels Menu
+        tierLabel: 'TIER',
+        levelCompleted: 'CLEARED',
+        levelPlay: 'PLAY',
+        levelLocked: 'LOCKED',
+        levelEmpty: 'EMPTY',
+        allLevelsCleared: 'ALL LEVELS CLEARED',
 
         // Upgrade branches
         branchBarracks: 'Swordsman',
@@ -96,12 +106,13 @@ export class I18n {
         this.lang = 'en';
     }
 
-    setLocale(_localeCode) {
-        this.lang = 'en';
+    setLocale(localeCode) {
+        const code = String(localeCode || 'en').slice(0, 2).toLowerCase();
+        this.lang = DICTIONARY[code] ? code : 'en';
     }
 
     t(key) {
-        return DICTIONARY.en[key] || key;
+        return DICTIONARY[this.lang]?.[key] || DICTIONARY.en[key] || key;
     }
 }
 

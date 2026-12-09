@@ -1,5 +1,6 @@
 import { i18n } from '../i18n/locales.js';
 import { UPGRADE_DEFS } from '../world/MetaProgression.js';
+import { LevelSelectMenu } from './LevelSelectMenu.js';
 
 const UI_PALETTE = {
     k: '#12111a',
@@ -300,6 +301,11 @@ export class OverlayUI {
         this.lastSummary = null;
         this.activeTab = 'soldiers';
 
+        this.levelMenu = new LevelSelectMenu(meta, (selectedLevel) => {
+            this.hide();
+            this.onStartNextRun(selectedLevel);
+        });
+
         this._syncBounds = this._syncBounds.bind(this);
         window.addEventListener('resize', this._syncBounds);
         if (typeof ResizeObserver !== 'undefined' && this.canvas) {
@@ -400,72 +406,11 @@ export class OverlayUI {
         return renderSpriteImg(key, 22, 22);
     }
 
-    _bindTooltipEvents() {
-        const tooltip = this.container.querySelector('#upg-tooltip');
-        if (!tooltip) return;
-
-        const ttName = tooltip.querySelector('.tt-name');
-        const ttLvl = tooltip.querySelector('.tt-lvl');
-        const ttBody = tooltip.querySelector('.tt-body');
-
-        const positionTooltip = (row) => {
-            const rect = row.getBoundingClientRect();
-            const ttRect = tooltip.getBoundingClientRect();
-            const margin = 8;
-
-            let left = rect.left + (rect.width - ttRect.width) * 0.5;
-            left = Math.max(margin, Math.min(window.innerWidth - ttRect.width - margin, left));
-
-            let top = rect.top - ttRect.height - 6;
-            if (top < margin) {
-                top = Math.min(window.innerHeight - ttRect.height - margin, rect.bottom + 6);
-            }
-
-            tooltip.style.left = `${Math.round(left)}px`;
-            tooltip.style.top = `${Math.round(top)}px`;
-        };
-
-        this.container.querySelectorAll('[data-tt-name]').forEach((row) => {
-            row.addEventListener('mouseenter', () => {
-                ttName.textContent = row.getAttribute('data-tt-name') || '';
-                ttLvl.textContent = row.getAttribute('data-tt-lvl') || '';
-                ttBody.textContent = row.getAttribute('data-tt-desc') || '';
-                tooltip.classList.add('visible');
-                positionTooltip(row);
-            });
-
-            row.addEventListener('mouseleave', () => {
-                tooltip.classList.remove('visible');
-            });
-        });
-    }
-
-    _render() {
-        if (!this.lastSummary) return;
-        const s = this.lastSummary;
-
-        const titleKey =
-            s.reason === 'victory'
-                ? 'victoryTitle'
-                : s.reason === 'defeat_wall'
-                    ? 'defeatWallTitle'
-                    : 'defeatKingTitle';
-
-        const crownSm = renderSpriteImg('crown', 18, 14);
-        const crownLg = renderSpriteImg('crown', 24, 19);
-        const kingHeaderImg = renderSpriteImg('king', 32, 32);
-        const killsIcon = renderSpriteImg('swordsman', 22, 22);
-
-        const soldiersTabIcon = renderSpriteImg('swordsman', 22, 22);
-        const royalTabIcon = renderSpriteImg('crown', 22, 17);
-
-        const soldiersDot = this._hasAffordableInTab('soldiers') ? '<span class="tab-dot"></span>' : '';
-        const royalDot = this._hasAffordableInTab('royal') ? '<span class="tab-dot"></span>' : '';
-
-        const isRoyalTab = this.activeTab === 'royal';
+    _renderUpgradeFramesHtml(isRoyalTab) {
         const activeBranches = TAB_CONFIG[this.activeTab].branches;
+        const crownSm = renderSpriteImg('crown', 18, 14);
 
-        const framesHtml = activeBranches
+        const frames = activeBranches
             .map((branchId) => {
                 const items = UPGRADE_DEFS.filter((u) => u.branch === branchId);
                 const branchKey = this._getBranchSpriteKey(branchId);
@@ -531,10 +476,91 @@ export class OverlayUI {
             })
             .join('');
 
+        return `
+            <div class="cards-grid ${isRoyalTab ? 'royal-grid' : 'soldiers-grid'}">
+                ${frames}
+            </div>
+        `;
+    }
+
+    _bindTooltipEvents() {
+        const tooltip = this.container.querySelector('#upg-tooltip');
+        if (!tooltip) return;
+
+        const ttName = tooltip.querySelector('.tt-name');
+        const ttLvl = tooltip.querySelector('.tt-lvl');
+        const ttBody = tooltip.querySelector('.tt-body');
+
+        const positionTooltip = (row) => {
+            const rect = row.getBoundingClientRect();
+            const ttRect = tooltip.getBoundingClientRect();
+            const margin = 8;
+
+            let left = rect.left + (rect.width - ttRect.width) * 0.5;
+            left = Math.max(margin, Math.min(window.innerWidth - ttRect.width - margin, left));
+
+            let top = rect.top - ttRect.height - 6;
+            if (top < margin) {
+                top = Math.min(window.innerHeight - ttRect.height - margin, rect.bottom + 6);
+            }
+
+            tooltip.style.left = `${Math.round(left)}px`;
+            tooltip.style.top = `${Math.round(top)}px`;
+        };
+
+        this.container.querySelectorAll('[data-tt-name]').forEach((row) => {
+            row.addEventListener('mouseenter', () => {
+                ttName.textContent = row.getAttribute('data-tt-name') || '';
+                ttLvl.textContent = row.getAttribute('data-tt-lvl') || '';
+                ttBody.textContent = row.getAttribute('data-tt-desc') || '';
+                tooltip.classList.add('visible');
+                positionTooltip(row);
+            });
+
+            row.addEventListener('mouseleave', () => {
+                tooltip.classList.remove('visible');
+            });
+        });
+    }
+
+    _render() {
+        if (!this.lastSummary) return;
+        const s = this.lastSummary;
+
+        const titleKey =
+            s.reason === 'victory'
+                ? 'victoryTitle'
+                : s.reason === 'surrender'
+                    ? 'defeatSurrenderTitle'
+                    : s.reason === 'defeat_wall'
+                        ? 'defeatWallTitle'
+                        : 'defeatKingTitle';
+
+        const crownLg = renderSpriteImg('crown', 24, 19);
+        const kingHeaderImg = renderSpriteImg('king', 32, 32);
+        const killsIcon = renderSpriteImg('swordsman', 22, 22);
+
+        const soldiersTabIcon = renderSpriteImg('swordsman', 22, 22);
+        const royalTabIcon = renderSpriteImg('crown', 22, 17);
+        const levelsTabIcon = renderSpriteImg('citadel', 22, 22);
+
+        const soldiersDot = this._hasAffordableInTab('soldiers') ? '<span class="tab-dot"></span>' : '';
+        const royalDot = this._hasAffordableInTab('royal') ? '<span class="tab-dot"></span>' : '';
+
+        const isLevelsTab = this.activeTab === 'levels';
+        const isRoyalTab = this.activeTab === 'royal';
+
+        const mainContentHtml = isLevelsTab
+            ? this.levelMenu.renderHtml()
+            : this._renderUpgradeFramesHtml(isRoyalTab);
+
+        const hasPlayable = this.meta.hasAnyPlayableLevel();
         const nextLvl = this.meta.data.currentLevel;
-        const ctaText = s.isVictory
-            ? `${i18n.t('nextLevel')} ${nextLvl}`
-            : `${i18n.t('retryLevel')} ${nextLvl}`;
+        const ctaText = !hasPlayable
+            ? i18n.t('allLevelsCleared')
+            : s.isVictory
+                ? `${i18n.t('nextLevel')} ${nextLvl}`
+                : `${i18n.t('retryLevel')} ${nextLvl}`;
 
         this.container.innerHTML = `
             <div class="upgrade-scene">
@@ -594,16 +620,23 @@ export class OverlayUI {
                         <span>${i18n.t('tabRoyal')}</span>
                         ${royalDot}
                     </button>
+                    <button
+                        class="tab-btn ${this.activeTab === 'levels' ? 'active' : ''}"
+                        data-tab="levels"
+                        role="tab"
+                        aria-selected="${this.activeTab === 'levels'}"
+                    >
+                        ${levelsTabIcon}
+                        <span>${i18n.t('tabLevels')}</span>
+                    </button>
                 </nav>
 
                 <main class="scene-content">
-                    <div class="cards-grid ${isRoyalTab ? 'royal-grid' : 'soldiers-grid'}">
-                        ${framesHtml}
-                    </div>
+                    ${mainContentHtml}
                 </main>
 
                 <footer class="scene-footer">
-                    <button class="play-btn" id="btn-next-run">${ctaText}</button>
+                    <button class="play-btn" id="btn-next-run" ${!hasPlayable ? 'disabled' : ''}>${ctaText}</button>
                 </footer>
             </div>
 
@@ -617,6 +650,9 @@ export class OverlayUI {
         `;
 
         this._bindTooltipEvents();
+        if (isLevelsTab) {
+            this.levelMenu.bindEvents(this.container);
+        }
 
         this.container.querySelectorAll('[data-tab]').forEach((tabBtn) => {
             tabBtn.addEventListener('click', () => {
@@ -639,10 +675,10 @@ export class OverlayUI {
         });
 
         const playBtn = this.container.querySelector('#btn-next-run');
-        if (playBtn) {
+        if (playBtn && hasPlayable) {
             playBtn.addEventListener('click', () => {
                 this.hide();
-                this.onStartNextRun();
+                this.onStartNextRun(this.meta.data.currentLevel);
             });
         }
     }

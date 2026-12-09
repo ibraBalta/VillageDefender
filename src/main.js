@@ -23,12 +23,18 @@ async function bootstrap() {
 
     let session = null;
 
+    const startRun = (targetLevel = null) => {
+        if (!session) return;
+        session.reset(targetLevel);
+        cgSDK.gameplayStart();
+    };
+
     new MuteButton(audio);
 
     new DevTools({
-        getSession: () => session, // adapte avec ta variable (ex: game.session)
-        meta,                      // ton instance MetaProgression
-        onRestart: () => startRun() // ta fonction qui lance une nouvelle partie
+        getSession: () => session,
+        meta,
+        onRestart: () => startRun()
     });
 
     const input = new InputManager(
@@ -44,9 +50,8 @@ async function bootstrap() {
         }
     );
 
-    const overlay = new OverlayUI(meta, audio, () => {
-        session.reset();
-        cgSDK.gameplayStart();
+    const overlay = new OverlayUI(meta, audio, (selectedLevel) => {
+        startRun(selectedLevel);
     });
 
     session = new GameSession(meta, audio, renderer, input.isTouchDevice, (summary) => {

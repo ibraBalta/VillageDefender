@@ -1,4 +1,5 @@
 import { moveWithWallCollision, hasLineOfSightAcrossWall } from './physics.js';
+import { getLevelConfig } from './LevelConfig.js';
 
 export class EnemySystem {
     static updateSpawner(session, dt) {
@@ -7,6 +8,7 @@ export class EnemySystem {
         if (waveTime < 0) return;
 
         const progress = Math.min(1, waveTime / session.levelDuration);
+        const reinforceInterval = session.bossReinforceInterval || 2.6;
 
         if (waveTime < session.levelDuration) {
             const targetSpawned = Math.floor(Math.pow(progress, 1.05) * session.totalWaveEnemies);
@@ -22,7 +24,7 @@ export class EnemySystem {
             this.spawnBoss(session);
         } else if (session.bossRef && session.bossRef.hp > 0) {
             session.spawnAccumulator += dt;
-            if (session.spawnAccumulator >= 2.6) {
+            if (session.spawnAccumulator >= reinforceInterval) {
                 session.spawnAccumulator = 0;
                 this.spawnWaveEnemy(session, 0.6);
             }
@@ -30,119 +32,92 @@ export class EnemySystem {
     }
 
     static spawnWaveEnemy(session, progress) {
-        const scale = 1.35 + (session.level - 1) * 0.45;
+        const levelCfg = session.levelConfig || getLevelConfig(session.level);
+        const pool = levelCfg.enemyPool;
+        if (!pool || pool.length === 0) return;
+
+        const scale = levelCfg.enemyScale;
         const spawnX = 1265;
         const spawnY = 110 + Math.random() * 550;
         const roll = Math.random();
 
-        if (progress > 0.25 && roll < 0.22) {
-            session.enemies.push({
-                type: 'saboteur',
-                x: spawnX,
-                y: spawnY,
-                radius: 16,
-                height: 36,
-                speed: 155 + Math.min(45, session.level * 4),
-                hp: Math.round(32 * scale),
-                maxHp: Math.round(32 * scale),
-                damage: Math.round(48 * scale),
-                attackCooldown: 1.0,
-                attackTimer: 0,
-                swingTimer: 0,
-                pendingAttack: null,
-                primingTimer: 0,
-                facingX: -1,
-                coinDrop: 4,
-                crownValue: 2,
-                hitFlash: 0
-            });
-        } else if (progress > 0.10 && roll < 0.45) {
-            session.enemies.push({
-                type: 'brute',
-                x: spawnX,
-                y: spawnY,
-                radius: 24,
-                height: 54,
-                speed: 60 + Math.min(22, session.level * 2.5),
-                hp: Math.round(130 * scale),
-                maxHp: Math.round(130 * scale),
-                damage: Math.round(26 * scale),
-                attackCooldown: 1.15,
-                attackTimer: 0,
-                swingTimer: 0,
-                pendingAttack: null,
-                facingX: -1,
-                coinDrop: 6,
-                crownValue: 3,
-                hitFlash: 0
-            });
-        } else if (progress > 0.05 && roll < 0.70) {
-            session.enemies.push({
-                type: 'skeleton_archer',
-                x: spawnX,
-                y: spawnY,
-                radius: 16,
-                height: 44,
-                speed: 80 + Math.min(28, session.level * 3),
-                hp: Math.round(35 * scale),
-                maxHp: Math.round(35 * scale),
-                damage: Math.round(14 * scale),
-                attackRange: 245,
-                attackCooldown: 1.45,
-                attackTimer: 0.3,
-                swingTimer: 0,
-                pendingAttack: null,
-                facingX: -1,
-                coinDrop: 3,
-                crownValue: 2,
-                hitFlash: 0
-            });
-        } else {
-            session.enemies.push({
-                type: 'goblin',
-                x: spawnX,
-                y: spawnY,
-                radius: 16,
-                height: 36,
-                speed: 102 + Math.min(38, session.level * 3.5),
-                hp: Math.round(42 * scale),
-                maxHp: Math.round(42 * scale),
-                damage: Math.round(12 * scale),
-                attackCooldown: 0.85,
-                attackTimer: 0,
-                swingTimer: 0,
-                pendingAttack: null,
-                facingX: -1,
-                coinDrop: 2,
-                crownValue: 1,
-                hitFlash: 0
-            });
+        let template = pool[pool.length - 1];
+        for (const candidate of pool) {
+            if (progress > candidate.minProgress && roll < candidate.maxRoll) {
+                template = candidate;
+                break;
+            }
         }
+
+        const speedBonus = Math.min(
+            template.maxBonusSpeed ?? 40,
+            session.level * (template.speedPerLevel ?? 3)
+        );
+        const maxHp = Math.round(template.baseHp * scale);
+
+        const enemy = {
+            type: template.type,
+            x: spawnX,
+            y: spawnY,
+            radius: template.radius,
+            height: template.height,
+            speed: template.baseSpeed + speedBonus,
+            hp: maxHp,
+            maxHp,
+            damage: Math.round(template.baseDamage * scale),
+            attackCooldown: template.attackCooldown,
+            attackTimer: template.initialAttackTimer ?? 0,
+            swingTimer: 0,
+            pendingAttack: null,
+            facingX: -1,
+            coinDrop: template.coinDrop,
+            crownValue: template.crownValue,
+            hitFlash: 0
+        };
+
+        if (template.attackRange !== undefined) {
+            enemy.attackRange = template.attackRange;
+        }
+        if (template.type === 'saboteur') {
+            enemy.primingTimer = 0;
+        }
+
+        session.enemies.push(enemy);
     }
 
     static spawnBoss(session) {
-        const scale = 1.4 + (session.level - 1) * 0.55;
+        const levelCfg = session.levelConfig || getLevelConfig(session.level);
+        const bossCfg = levelCfg.boss;
+        if (!bossCfg) return;
+
+        const scale = bossCfg.baseScale + (session.level - 1) * bossCfg.scalePerLevel;
+        const maxHp = Math.round(bossCfg.baseHp * scale);
+
         const boss = {
-            type: 'boss',
+            type: bossCfg.type,
             x: 1240,
             y: 380,
-            radius: 42,
-            height: 112,
-            speed: 52,
-            hp: Math.round(780 * scale),
-            maxHp: Math.round(780 * scale),
-            damage: Math.round(34 * scale),
-            attackCooldown: 1.2,
+            radius: bossCfg.radius,
+            height: bossCfg.height,
+            speed: bossCfg.speed,
+            hp: maxHp,
+            maxHp,
+            damage: Math.round(bossCfg.baseDamage * scale),
+            attackCooldown: bossCfg.attackCooldown,
             attackTimer: 0,
             swingTimer: 0,
             pendingAttack: null,
             pendingSlam: null,
-            slamTimer: 2.8,
+            slamTimer: bossCfg.slamTimer ?? 2.8,
+            slamCooldown: bossCfg.slamCooldown ?? 3.8,
+            slamRadius: bossCfg.slamRadius ?? 105,
+            slamDamageMult: bossCfg.slamDamageMult ?? 1.4,
             facingX: -1,
-            coinDrop: 25,
+            coinDrop: bossCfg.coinDrop,
             crownValue: 0,
             hitFlash: 0
         };
+
         session.bossRef = boss;
         session.enemies.push(boss);
     }
@@ -151,7 +126,6 @@ export class EnemySystem {
         const { enemies, soldiers, king, wall, telegraphs, audio, renderer } = session;
         const wallRightFace = wall.x + wall.halfThickness;
 
-        // Télégraphes d'attaques de zone du Boss
         for (let i = telegraphs.length - 1; i >= 0; i--) {
             const t = telegraphs[i];
             t.elapsed += dt;
@@ -182,7 +156,6 @@ export class EnemySystem {
             }
         }
 
-        // Mise à jour de chaque ennemi
         for (let i = enemies.length - 1; i >= 0; i--) {
             const e = enemies[i];
             if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -198,7 +171,7 @@ export class EnemySystem {
             if (e.type === 'boss') {
                 e.slamTimer -= dt;
                 if (e.slamTimer <= 0 && !e.pendingSlam) {
-                    e.slamTimer = 3.8;
+                    e.slamTimer = e.slamCooldown || 3.8;
                     const slamDuration = 0.55;
                     e.swingTimer = slamDuration;
                     e.pendingSlam = { hitAt: slamDuration * 0.55 };
@@ -215,10 +188,10 @@ export class EnemySystem {
                     telegraphs.push({
                         x: slamPos.x,
                         y: slamPos.y,
-                        radius: 105,
+                        radius: e.slamRadius || 105,
                         elapsed: 0,
                         duration: 1.15,
-                        damage: Math.round(e.damage * 1.4)
+                        damage: Math.round(e.damage * (e.slamDamageMult || 1.4))
                     });
                 }
             }
@@ -306,7 +279,14 @@ export class EnemySystem {
                 const dist = Math.hypot(dx, dy);
                 if (dist > 1) {
                     e.facingX = dx >= 0 ? 1 : -1;
-                    moveWithWallCollision(e, (dx / dist) * e.speed * dt, (dy / dist) * e.speed * dt, e.radius, wall, true);
+                    moveWithWallCollision(
+                        e,
+                        (dx / dist) * e.speed * dt,
+                        (dy / dist) * e.speed * dt,
+                        e.radius,
+                        wall,
+                        true
+                    );
                 }
             }
         }
@@ -543,7 +523,14 @@ export class EnemySystem {
             const dist = Math.hypot(dx, dy);
             if (dist > 1) {
                 e.facingX = dx >= 0 ? 1 : -1;
-                moveWithWallCollision(e, (dx / dist) * e.speed * dt, (dy / dist) * e.speed * dt, e.radius, wall, true);
+                moveWithWallCollision(
+                    e,
+                    (dx / dist) * e.speed * dt,
+                    (dy / dist) * e.speed * dt,
+                    e.radius,
+                    wall,
+                    true
+                );
             }
         }
     }

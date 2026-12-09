@@ -4,6 +4,7 @@ import { KingController } from './KingController.js';
 import { SoldierSystem } from './SoldierSystem.js';
 import { EnemySystem } from './EnemySystem.js';
 import { BuildingSystem, BUILDING_DEFS } from './BuildingSystem.js';
+import { getLevelConfig } from './LevelConfig.js';
 
 export { BUILDING_DEFS };
 
@@ -18,14 +19,26 @@ export class GameSession {
         this.reset();
     }
 
-    reset() {
+    reset(requestedLevel = null) {
+        if (requestedLevel !== null) {
+            this.meta.selectLevel(requestedLevel);
+        }
+
         const stats = this.meta.getComputedStats();
         const level = this.meta.data.currentLevel;
+        const levelConfig = getLevelConfig(level);
+        const waveCfg = levelConfig.wave || {
+            prepDuration: 10.0,
+            levelDuration: 60.0,
+            totalWaveEnemies: 100 + level * 100,
+            bossReinforceInterval: 2.6
+        };
 
         this.level = level;
+        this.levelConfig = levelConfig;
         this.time = 0;
-        this.prepDuration = 10.0;
-        this.levelDuration = 60.0;
+        this.prepDuration = waveCfg.prepDuration;
+        this.levelDuration = waveCfg.levelDuration;
         this.isOver = false;
         this.endResult = null;
         this.hitStopTimer = 0;
@@ -35,7 +48,8 @@ export class GameSession {
         this.kills = 0;
         this.crownScoreFromKills = 0;
 
-        this.totalWaveEnemies = 100 + level * 100;
+        this.totalWaveEnemies = waveCfg.totalWaveEnemies;
+        this.bossReinforceInterval = waveCfg.bossReinforceInterval;
         this.enemiesSpawned = 0;
         this.spawnAccumulator = 0;
         this.bossSpawned = false;
@@ -81,7 +95,19 @@ export class GameSession {
         return BuildingSystem.getHologramButtons(this, plot);
     }
 
+    surrender() {
+        if (this.isOver) return;
+        this._finishRun('surrender');
+    }
+
     handlePointerClick(logicalX, logicalY) {
+        if (this.isOver) return false;
+
+        if (this.renderer && this.renderer.isSurrenderClicked(logicalX, logicalY)) {
+            this.surrender();
+            return true;
+        }
+
         return BuildingSystem.handlePointerClick(this, logicalX, logicalY);
     }
 
@@ -210,11 +236,15 @@ export class GameSession {
         }
 
         const baseCrowns = this.crownScoreFromKills + bossBonus;
-        const totalCrownsEarned = isVictory ? Math.round(baseCrowns * 1.35) : Math.max(4, baseCrowns);
+        const totalCrownsEarned = isVictory
+            ? Math.round(baseCrowns * 1.35)
+            : reason === 'surrender'
+                ? Math.max(0, baseCrowns)
+                : Math.max(4, baseCrowns);
 
         this.meta.addCrowns(totalCrownsEarned);
         if (isVictory) {
-            this.meta.recordVictory();
+            this.meta.recordVictory(this.level);
         }
 
         cgSDK.gameplayStop();
