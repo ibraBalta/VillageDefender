@@ -3,9 +3,9 @@ import { SoldierSystem } from './SoldierSystem.js';
 
 export const BUILDING_DEFS = [
     { id: 'barracks', unitType: 'swordsman', baseCost: 20, color: '#4ea8de', icon: '⚔' },
-    { id: 'archery', unitType: 'archer', baseCost: 25, color: '#90e0ef', icon: '🏹' },
-    { id: 'stable', unitType: 'cavalry', baseCost: 30, color: '#ffd166', icon: '🐎' },
-    { id: 'citadel', unitType: 'tank', baseCost: 35, color: '#e07a5f', icon: '🛡' },
+    { id: 'archery', unitType: 'archer', baseCost: 24, color: '#90e0ef', icon: '🏹' },
+    { id: 'stable', unitType: 'cavalry', baseCost: 28, color: '#ffd166', icon: '🐎' },
+    { id: 'citadel', unitType: 'tank', baseCost: 32, color: '#e07a5f', icon: '🛡' },
     { id: 'mason', unitType: 'builder', baseCost: 20, color: '#52b788', icon: '🔨' }
 ];
 
@@ -45,7 +45,7 @@ export class BuildingSystem {
     static getBuildingCost(typeId, nextLevel = 1) {
         const def = BUILDING_DEFS.find((b) => b.id === typeId);
         if (!def) return 999;
-        return Math.round(def.baseCost * Math.pow(1.65, nextLevel - 1));
+        return Math.round(def.baseCost * Math.pow(1.5, nextLevel - 1));
     }
 
     static getTotalInvestedCost(typeId, currentLevel) {

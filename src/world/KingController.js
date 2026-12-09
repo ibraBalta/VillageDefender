@@ -13,8 +13,8 @@ export class KingController {
             maxHp: stats.kingMaxHp,
             villageRegen: stats.kingVillageRegen,
             damage: stats.kingDamage,
-            attackRange: 88,
-            attackCooldown: 0.44,
+            attackRange: stats.kingAttackRange ?? 86,
+            attackCooldown: stats.kingAttackCooldown ?? 0.46,
             attackTimer: 0,
             swordSwingOffset: 0,
             dashSpeed: 760,
@@ -68,8 +68,8 @@ export class KingController {
         }
 
         // Mouvement
-        let vx = 0;
-        let vy = 0;
+        let vx;
+        let vy;
 
         if (king.dashTimer > 0) {
             king.dashTimer -= dt;

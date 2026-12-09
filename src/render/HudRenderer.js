@@ -177,32 +177,45 @@ export class HudRenderer {
         ctx.textBaseline = 'middle';
 
         // 1. Badge Niveau (avec blason couronne)
-        this._drawRoyalBadge(ctx, 14, 10, 96, 33, '#1d2436', '#4a5366', '#64748b');
-        this._drawMiniCrownIcon(ctx, 26, 22);
+        this._drawRoyalBadge(ctx, 14, 10, 92, 33, '#1d2436', '#4a5366', '#64748b');
+        this._drawMiniCrownIcon(ctx, 24, 22);
         ctx.font = '900 13px monospace';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#12111a';
-        ctx.fillText(`${i18n.t('level')} ${session.level}`, 45, 28);
+        ctx.fillText(`${i18n.t('level')} ${session.level}`, 43, 28);
         ctx.fillStyle = '#fff8eb';
-        ctx.fillText(`${i18n.t('level')} ${session.level}`, 44, 27);
+        ctx.fillText(`${i18n.t('level')} ${session.level}`, 42, 27);
 
-        // 2. Bourse d'or
-        this._drawRoyalBadge(ctx, 118, 10, 96, 33, '#262018', '#ca8a04', '#fde047');
-        this._drawMiniCoinIcon(ctx, 133, 26);
+        // 2. Bourse d'or (Golds)
+        this._drawRoyalBadge(ctx, 114, 10, 88, 33, '#262018', '#ca8a04', '#fde047');
+        this._drawMiniCoinIcon(ctx, 128, 26);
         ctx.font = '900 14px monospace';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#12111a';
-        ctx.fillText(`${session.coins}`, 148, 28);
+        ctx.fillText(`${session.coins}`, 142, 28);
         ctx.fillStyle = '#fde047';
-        ctx.fillText(`${session.coins}`, 147, 27);
+        ctx.fillText(`${session.coins}`, 141, 27);
 
-        // 3. Jauge d'invocation des troupes (Spawn)
+        // 3. Couronnes gagnées durant la run
+        const runCrowns = typeof session.getRunCrowns === 'function'
+            ? session.getRunCrowns()
+            : Math.max(0, Math.round(session.crownScoreFromKills || 0));
+        this._drawRoyalBadge(ctx, 210, 10, 88, 33, '#262018', '#ca8a04', '#fde047');
+        this._drawMiniCrownIcon(ctx, 222, 22);
+        ctx.font = '900 14px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#12111a';
+        ctx.fillText(`${runCrowns}`, 242, 28);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`${runCrowns}`, 241, 27);
+
+        // 4. Jauge d'invocation des troupes (Spawn)
         const spawnRatio = session.unitSpawnTimer / session.unitSpawnInterval;
         const spawnSecs = Math.max(0, session.unitSpawnInterval - session.unitSpawnTimer).toFixed(1);
         this._drawIconProgressBar(ctx, {
-            x: 224,
+            x: 306,
             y: 11,
-            w: 162,
+            w: 154,
             h: 31,
             ratio: spawnRatio,
             darkColor: '#14532d',
@@ -213,7 +226,7 @@ export class HudRenderer {
             label: `${i18n.t('spawnBar')} ${spawnSecs}s`
         });
 
-        // 4. Jauge de résistance de la Muraille
+        // 5. Jauge de résistance de la Muraille
         const wallRatio = Math.max(0, Math.min(1, session.wall.hp / session.wall.maxHp));
         const wallColors = wallRatio > 0.5
             ? { dark: '#334155', mid: '#64748b', bright: '#cbd5e1', border: '#94a3b8' }
@@ -222,9 +235,9 @@ export class HudRenderer {
                 : { dark: '#7f1d1d', mid: '#dc2626', bright: '#f87171', border: '#ef4444' };
 
         this._drawIconProgressBar(ctx, {
-            x: 396,
+            x: 468,
             y: 11,
-            w: 170,
+            w: 162,
             h: 31,
             ratio: wallRatio,
             darkColor: wallColors.dark,
@@ -235,12 +248,12 @@ export class HudRenderer {
             label: `${i18n.t('wall')} ${Math.ceil(session.wall.hp)}`
         });
 
-        // 5. Barre centrale de Vague / Boss
+        // 6. Barre centrale de Vague / Boss
         if (session.bossRef && session.bossRef.hp > 0) {
             this._drawIconProgressBar(ctx, {
-                x: 578,
+                x: 640,
                 y: 10,
-                w: 476,
+                w: 416,
                 h: 33,
                 ratio: session.bossRef.hp / session.bossRef.maxHp,
                 darkColor: '#4c1d95',
@@ -261,9 +274,9 @@ export class HudRenderer {
             const timeLabel = `${mins < 10 ? '0' : ''}${mins}:${remSecs < 10 ? '0' : ''}${remSecs}   →   ${i18n.t('boss')}`;
 
             this._drawIconProgressBar(ctx, {
-                x: 578,
+                x: 640,
                 y: 11,
-                w: 476,
+                w: 416,
                 h: 31,
                 ratio: timeRatio,
                 darkColor: '#881337',
@@ -275,7 +288,7 @@ export class HudRenderer {
             });
         }
 
-        // 6. Bouton Capituler (Surrender -> menu des améliorations)
+        // 7. Bouton Capituler (Surrender -> menu des améliorations)
         this._drawSurrenderButton(ctx);
 
         // Bannière d'arrivée du Boss

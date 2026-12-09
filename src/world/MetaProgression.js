@@ -5,35 +5,35 @@ const SAVE_KEY = 'bastion25d_meta_v2';
 
 export const UPGRADE_DEFS = [
     // Onglet Soldats : Épéiste
-    { id: 'barracksPower', branch: 'barracks', maxLevel: 15, baseCost: 12, costMult: 1.44 },
+    { id: 'barracksPower', branch: 'barracks', maxLevel: 25, baseCost: 11, costMult: 1.21 },
 
     // Onglet Soldats : Archer
-    { id: 'archeryPower', branch: 'archery', maxLevel: 15, baseCost: 14, costMult: 1.44 },
-    { id: 'archeryRange', branch: 'archery', maxLevel: 12, baseCost: 15, costMult: 1.48 },
+    { id: 'archeryPower', branch: 'archery', maxLevel: 25, baseCost: 12, costMult: 1.21 },
+    { id: 'archeryRange', branch: 'archery', maxLevel: 15, baseCost: 14, costMult: 1.24 },
 
     // Onglet Soldats : Cavalier
-    { id: 'stablePower', branch: 'stable', maxLevel: 15, baseCost: 15, costMult: 1.45 },
-    { id: 'stableSpeed', branch: 'stable', maxLevel: 12, baseCost: 15, costMult: 1.48 },
+    { id: 'stablePower', branch: 'stable', maxLevel: 25, baseCost: 13, costMult: 1.22 },
+    { id: 'stableSpeed', branch: 'stable', maxLevel: 15, baseCost: 14, costMult: 1.24 },
 
     // Onglet Soldats : Tank
-    { id: 'citadelPower', branch: 'citadel', maxLevel: 15, baseCost: 15, costMult: 1.45 },
-    { id: 'citadelSize', branch: 'citadel', maxLevel: 10, baseCost: 18, costMult: 1.52 },
+    { id: 'citadelPower', branch: 'citadel', maxLevel: 25, baseCost: 14, costMult: 1.22 },
+    { id: 'citadelSize', branch: 'citadel', maxLevel: 12, baseCost: 16, costMult: 1.26 },
 
     // Onglet Soldats : Ouvrier
-    { id: 'masonEfficiency', branch: 'mason', maxLevel: 15, baseCost: 13, costMult: 1.44 },
+    { id: 'masonEfficiency', branch: 'mason', maxLevel: 25, baseCost: 11, costMult: 1.21 },
 
     // Onglet Royale : Le Roi
-    { id: 'kingDamage', branch: 'king', maxLevel: 20, baseCost: 12, costMult: 1.45 },
-    { id: 'kingHp', branch: 'king', maxLevel: 20, baseCost: 10, costMult: 1.42 },
+    { id: 'kingDamage', branch: 'king', maxLevel: 25, baseCost: 10, costMult: 1.20 },
+    { id: 'kingHp', branch: 'king', maxLevel: 25, baseCost: 10, costMult: 1.20 },
 
     // Onglet Royale : La Muraille
-    { id: 'wallHp', branch: 'wall', maxLevel: 20, baseCost: 10, costMult: 1.42 },
-    { id: 'wallThorns', branch: 'wall', maxLevel: 12, baseCost: 16, costMult: 1.55 },
+    { id: 'wallHp', branch: 'wall', maxLevel: 25, baseCost: 10, costMult: 1.20 },
+    { id: 'wallThorns', branch: 'wall', maxLevel: 15, baseCost: 14, costMult: 1.25 },
 
     // Onglet Royale : Le Royaume
-    { id: 'plotSlots', branch: 'kingdom', maxLevel: 14, baseCost: 25, costMult: 1.4 },
-    { id: 'maxBuildingLvl', branch: 'kingdom', maxLevel: 8, baseCost: 22, costMult: 1.85 },
-    { id: 'startingCoins', branch: 'kingdom', maxLevel: 15, baseCost: 12, costMult: 1.45 }
+    { id: 'plotSlots', branch: 'kingdom', maxLevel: 13, baseCost: 22, costMult: 1.24 },
+    { id: 'maxBuildingLvl', branch: 'kingdom', maxLevel: 7, baseCost: 24, costMult: 1.32 },
+    { id: 'startingCoins', branch: 'kingdom', maxLevel: 20, baseCost: 11, costMult: 1.21 }
 ];
 
 export class MetaProgression {
@@ -205,42 +205,54 @@ export class MetaProgression {
 
     getComputedStats() {
         const u = this.data.upgrades;
-        const tankScale = 1 + u.citadelSize * 0.08;
+        const tankScale = 1 + u.citadelSize * 0.06;
 
         return {
-            kingDamage: 35 + u.kingDamage * 8,
-            kingMaxHp: 110 + u.kingHp * 30,
-            kingVillageRegen: 6 + u.kingHp * 2,
-            kingSpeed: 250,
-            kingMagnetRadius: 130,
+            // Le Roi
+            kingDamage: Math.round((26 + u.kingDamage * 6) * Math.pow(1.045, u.kingDamage)),
+            kingMaxHp: Math.round((130 + u.kingHp * 26) * Math.pow(1.045, u.kingHp)),
+            kingVillageRegen: Math.round((10 + u.kingHp * 2.5) * Math.pow(1.04, u.kingHp)),
+            kingSpeed: 185,
+            kingAttackRange: 86,
+            kingAttackCooldown: 0.46,
+            kingMagnetRadius: 135,
 
-            wallMaxHp: 450 + u.wallHp * 140,
-            wallThornsRatio: u.wallThorns * 0.15,
-            unlockedPlots: Math.min(16, 2 + u.plotSlots),
-            maxBuildingLevel: 2 + u.maxBuildingLvl,
-            startingCoins: 25 + u.startingCoins * 15,
+            // La Muraille & Le Royaume
+            wallMaxHp: Math.round((520 + u.wallHp * 110) * Math.pow(1.045, u.wallHp)),
+            wallThornsRatio: Number((u.wallThorns * 0.12).toFixed(2)),
+            unlockedPlots: Math.min(16, 3 + u.plotSlots),
+            maxBuildingLevel: 3 + u.maxBuildingLvl,
+            startingCoins: 45 + u.startingCoins * 15,
 
-            swordsmanDamage: 18 + u.barracksPower * 10,
-            swordsmanHp: 90 + u.barracksPower * 45,
+            // Épéiste (frontline polyvalente)
+            swordsmanDamage: Math.round((16 + u.barracksPower * 5) * Math.pow(1.045, u.barracksPower)),
+            swordsmanHp: Math.round((95 + u.barracksPower * 28) * Math.pow(1.045, u.barracksPower)),
+            swordsmanCooldown: 0.72,
 
-            archerDamage: 15 + u.archeryPower * 12,
-            archerHp: 55 + u.archeryPower * 18,
-            archerCooldown: 1.05,
-            archerRange: 300 + u.archeryRange * 24,
+            // Archer (temps de tir fixé à 1.80s)
+            archerDamage: Math.round((13 + u.archeryPower * 4.5) * Math.pow(1.045, u.archeryPower)),
+            archerHp: Math.round((60 + u.archeryPower * 16) * Math.pow(1.04, u.archeryPower)),
+            archerCooldown: 1.80,
+            archerRange: 300 + u.archeryRange * 20,
 
-            cavalryDamage: 26 + u.stablePower * 12,
-            cavalryHp: 115 + u.stablePower * 45,
-            cavalrySpeed: 260 + u.stableSpeed * 18,
+            // Cavalier (interception rapide + charge)
+            cavalryDamage: Math.round((22 + u.stablePower * 6.5) * Math.pow(1.045, u.stablePower)),
+            cavalryHp: Math.round((125 + u.stablePower * 34) * Math.pow(1.045, u.stablePower)),
+            cavalrySpeed: 190 + u.stableSpeed * 11,
+            cavalryCooldown: 0.82,
 
-            tankHp: 340 + u.citadelPower * 115,
-            tankDamage: 22 + u.citadelPower * 6,
+            // Tank (contrôle de foule & encaissement)
+            tankHp: Math.round((340 + u.citadelPower * 85) * Math.pow(1.045, u.citadelPower)),
+            tankDamage: Math.round((18 + u.citadelPower * 4.5) * Math.pow(1.045, u.citadelPower)),
+            tankCooldown: 1.1,
             tankScale,
-            tankCleaveRadius: Math.round(68 * (1 + u.citadelSize * 0.1)),
-            tankRadius: Math.round(16 * (1 + u.citadelSize * 0.06)),
+            tankCleaveRadius: Math.round(68 * (1 + u.citadelSize * 0.08)),
+            tankRadius: Math.round(16 * (1 + u.citadelSize * 0.05)),
 
-            builderRepair: 18 + u.masonEfficiency * 10,
-            builderCooldown: Math.max(0.45, 1.55 * Math.pow(0.91, u.masonEfficiency)),
-            builderSpeed: 175 + u.masonEfficiency * 8
+            // Ouvrier (réparation de la muraille)
+            builderRepair: Math.round((16 + u.masonEfficiency * 6) * Math.pow(1.045, u.masonEfficiency)),
+            builderCooldown: Math.max(0.55, 1.55 * Math.pow(0.94, u.masonEfficiency)),
+            builderSpeed: 135 + u.masonEfficiency * 5
         };
     }
 }

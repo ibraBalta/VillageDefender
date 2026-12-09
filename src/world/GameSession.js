@@ -28,7 +28,7 @@ export class GameSession {
         const level = this.meta.data.currentLevel;
         const levelConfig = getLevelConfig(level);
         const waveCfg = levelConfig.wave || {
-            prepDuration: 10.0,
+            prepDuration: 8.0,
             levelDuration: 60.0,
             totalWaveEnemies: 100 + level * 100,
             bossReinforceInterval: 2.6
@@ -85,6 +85,10 @@ export class GameSession {
         this.floatingTexts = [];
         this.telegraphs = [];
         this.scars = [];
+    }
+
+    getRunCrowns() {
+        return Math.max(0, Math.round(this.crownScoreFromKills));
     }
 
     getBuildingCost(typeId, nextLevel = 1) {
@@ -174,7 +178,6 @@ export class GameSession {
 
             if (dist < 26) {
                 this.coins += coin.value;
-                this.audio.playCoin(this.coinCombo++);
                 this.coinsOnGround.splice(i, 1);
             }
         }
@@ -227,20 +230,18 @@ export class GameSession {
         let bossBonus = 0;
 
         if (isVictory) {
-            bossBonus = 20 * this.level;
+            bossBonus = 28 * this.level;
             this.audio.playVictory();
             cgSDK.happytime();
         } else if (this.bossRef) {
             const dmgRatio = Math.max(0, 1 - this.bossRef.hp / this.bossRef.maxHp);
-            bossBonus = Math.round(dmgRatio * 15 * this.level);
+            bossBonus = Math.round(dmgRatio * 22 * this.level);
         }
 
-        const baseCrowns = this.crownScoreFromKills + bossBonus;
+        const baseCrowns = this.getRunCrowns() + bossBonus;
         const totalCrownsEarned = isVictory
-            ? Math.round(baseCrowns * 1.35)
-            : reason === 'surrender'
-                ? Math.max(0, baseCrowns)
-                : Math.max(4, baseCrowns);
+            ? Math.round(baseCrowns * 1.4)
+            : Math.max(0, baseCrowns);
 
         this.meta.addCrowns(totalCrownsEarned);
         if (isVictory) {

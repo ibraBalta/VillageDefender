@@ -50,8 +50,8 @@ export class EnemySystem {
         }
 
         const speedBonus = Math.min(
-            template.maxBonusSpeed ?? 40,
-            session.level * (template.speedPerLevel ?? 3)
+            template.maxBonusSpeed ?? 30,
+            session.level * (template.speedPerLevel ?? 2.2)
         );
         const maxHp = Math.round(template.baseHp * scale);
 
@@ -120,6 +120,32 @@ export class EnemySystem {
 
         session.bossRef = boss;
         session.enemies.push(boss);
+    }
+
+    static _findNearestAggroTarget(session, e, wallRightFace, maxRange) {
+        const { king, soldiers, wall } = session;
+        let bestTarget = null;
+        let bestDist = maxRange;
+
+        if (king.hp > 0 && king.x > wallRightFace + 6 && hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall)) {
+            const dKing = Math.hypot(king.x - e.x, king.y - e.y);
+            if (dKing < bestDist) {
+                bestDist = dKing;
+                bestTarget = king;
+            }
+        }
+
+        for (const s of soldiers) {
+            if (s.hp <= 0 || s.x <= wallRightFace - 4) continue;
+            if (!hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall)) continue;
+            const d = Math.hypot(s.x - e.x, s.y - e.y);
+            if (d < bestDist) {
+                bestDist = d;
+                bestTarget = s;
+            }
+        }
+
+        return bestTarget;
     }
 
     static updateEnemies(session, dt) {
@@ -214,6 +240,7 @@ export class EnemySystem {
 
             const distToKing = Math.hypot(king.x - e.x, king.y - e.y);
             const canHitKing =
+                king.hp > 0 &&
                 hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall) &&
                 distToKing <= e.radius + 32;
 
@@ -268,15 +295,15 @@ export class EnemySystem {
                     };
                 }
             } else if (!e.pendingAttack) {
-                let moveTargetX = wallRightFace + e.radius;
-                let moveTargetY = e.y;
-                if (king.x > wallRightFace && distToKing < 230) {
-                    moveTargetX = king.x;
-                    moveTargetY = king.y;
-                }
+                // Cherche un soldat ou le Roi à proximité pour l'engager en X et Y, sinon avance vers la muraille
+                const aggroTarget = this._findNearestAggroTarget(session, e, wallRightFace, 280);
+                const moveTargetX = aggroTarget ? aggroTarget.x : wallRightFace + e.radius;
+                const moveTargetY = aggroTarget ? aggroTarget.y : e.y;
+
                 const dx = moveTargetX - e.x;
                 const dy = moveTargetY - e.y;
                 const dist = Math.hypot(dx, dy);
+
                 if (dist > 1) {
                     e.facingX = dx >= 0 ? 1 : -1;
                     moveWithWallCollision(
@@ -379,7 +406,7 @@ export class EnemySystem {
             const dx = aimX - startX;
             const dy = aimY - startY;
             const len = Math.max(1, Math.hypot(dx, dy));
-            const arrowSpeed = 340;
+            const arrowSpeed = 330;
 
             arrows.push({
                 isEnemy: true,
@@ -474,13 +501,13 @@ export class EnemySystem {
         let bestDist = range;
 
         const distToKing = Math.hypot(king.x - e.x, king.y - e.y);
-        if (distToKing <= bestDist && hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall)) {
+        if (king.hp > 0 && distToKing <= bestDist && hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall)) {
             bestDist = distToKing;
             target = king;
         }
 
         for (const s of soldiers) {
-            if (!hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall)) continue;
+            if (s.hp <= 0 || !hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall)) continue;
             const d = Math.hypot(s.x - e.x, s.y - e.y);
             if (d < bestDist) {
                 bestDist = d;
@@ -499,7 +526,7 @@ export class EnemySystem {
             e.facingX = aimX >= e.x ? 1 : -1;
 
             if (e.attackTimer <= 0 && !e.pendingAttack) {
-                const swingDuration = 0.36;
+                const swingDuration = 0.34;
                 e.attackTimer = e.attackCooldown;
                 e.swingTimer = swingDuration;
                 e.pendingAttack = {
@@ -512,17 +539,17 @@ export class EnemySystem {
                 };
             }
         } else if (!e.pendingAttack) {
-            let moveTargetX = wallRightFace + range * 0.85;
-            let moveTargetY = e.y;
-            if (king.x > wallRightFace && distToKing < 340) {
-                moveTargetX = king.x;
-                moveTargetY = king.y;
-            }
+            // Se rapproche d'une cible proche en X/Y ou avance vers la muraille sans jamais reculer
+            const aggroTarget = this._findNearestAggroTarget(session, e, wallRightFace, range + 220);
+            const moveTargetX = aggroTarget ? Math.min(e.x, aggroTarget.x) : wallRightFace + range * 0.85;
+            const moveTargetY = aggroTarget ? aggroTarget.y : e.y;
+
             const dx = moveTargetX - e.x;
             const dy = moveTargetY - e.y;
             const dist = Math.hypot(dx, dy);
+
             if (dist > 1) {
-                e.facingX = dx >= 0 ? 1 : -1;
+                e.facingX = -1;
                 moveWithWallCollision(
                     e,
                     (dx / dist) * e.speed * dt,
@@ -765,17 +792,15 @@ export class EnemySystem {
                 session.renderer.triggerShake(enemy.type === 'boss' ? 12 : 4, 0.1);
             }
 
-            const drops = Math.min(12, enemy.coinDrop);
-            for (let c = 0; c < drops; c++) {
-                session.coinsOnGround.push({
-                    x: enemy.x + (Math.random() - 0.5) * 24,
-                    y: enemy.y + (Math.random() - 0.5) * 16,
-                    z: 10,
-                    vx: (Math.random() - 0.5) * 110,
-                    vy: (Math.random() - 0.5) * 70,
-                    vz: 110 + Math.random() * 70,
-                    value: Math.ceil(enemy.coinDrop / drops)
-                });
+            const goldGained = Math.max(0, Math.round(enemy.coinDrop || 0));
+            if (goldGained > 0) {
+                session.coins += goldGained;
+                session.addFloatingText(
+                    enemy.x,
+                    enemy.y - enemy.height - 16,
+                    `+${goldGained}●`,
+                    '#ffd166'
+                );
             }
 
             if (enemy.type === 'boss') {

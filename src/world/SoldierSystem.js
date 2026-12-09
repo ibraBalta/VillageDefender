@@ -18,19 +18,17 @@ export class SoldierSystem {
                 scale: 1,
                 guardX: session.wall.x + 84 + (plotIndex % 3) * 16,
                 guardY: clampedLaneY,
-                speed: 175,
+                speed: 125,
                 hp: stats.archerHp,
                 maxHp: stats.archerHp,
                 lastKnownHp: stats.archerHp,
                 armor: 0,
                 damage: stats.archerDamage,
                 range: stats.archerRange,
-                attackCooldown: stats.archerCooldown,
-                attackTimer: 0.25,
+                attackCooldown: stats.archerCooldown ?? 1.80,
+                attackTimer: 0.35,
                 swingTimer: 0,
                 pendingAttack: null,
-                retargetTimer: 0,
-                target: null,
                 facingX: 1,
                 hitFlash: 0
             });
@@ -52,16 +50,14 @@ export class SoldierSystem {
                 hp: stats.cavalryHp,
                 maxHp: stats.cavalryHp,
                 lastKnownHp: stats.cavalryHp,
-                armor: 0.1,
+                armor: 0.12,
                 damage: stats.cavalryDamage,
                 chargeReady: true,
                 chargeTimer: 0,
-                attackCooldown: 0.78,
+                attackCooldown: stats.cavalryCooldown ?? 0.82,
                 attackTimer: 0,
                 swingTimer: 0,
                 pendingAttack: null,
-                retargetTimer: 0,
-                target: null,
                 facingX: 1,
                 hitFlash: 0
             });
@@ -79,19 +75,17 @@ export class SoldierSystem {
                 scale: stats.tankScale,
                 guardX: session.wall.x + 125 + (plotIndex % 2) * 22,
                 guardY: clampedLaneY,
-                speed: 130,
+                speed: 92,
                 hp: stats.tankHp,
                 maxHp: stats.tankHp,
                 lastKnownHp: stats.tankHp,
-                armor: 0,
+                armor: 0.15,
                 damage: stats.tankDamage,
                 cleaveRadius: stats.tankCleaveRadius,
-                attackCooldown: 1.05,
+                attackCooldown: stats.tankCooldown ?? 1.1,
                 attackTimer: 0,
                 swingTimer: 0,
                 pendingAttack: null,
-                retargetTimer: 0,
-                target: null,
                 facingX: 1,
                 hitFlash: 0
             });
@@ -109,18 +103,16 @@ export class SoldierSystem {
             scale: 1,
             guardX: session.wall.x + 170 + (plotIndex % 3) * 24,
             guardY: clampedLaneY,
-            speed: 180,
+            speed: 132,
             hp: stats.swordsmanHp,
             maxHp: stats.swordsmanHp,
             lastKnownHp: stats.swordsmanHp,
             armor: 0,
             damage: stats.swordsmanDamage,
-            attackCooldown: 0.65,
+            attackCooldown: stats.swordsmanCooldown ?? 0.72,
             attackTimer: 0,
             swingTimer: 0,
             pendingAttack: null,
-            retargetTimer: 0,
-            target: null,
             facingX: 1,
             hitFlash: 0
         });
@@ -151,48 +143,6 @@ export class SoldierSystem {
             swingTimer: 0,
             facingX: 1
         });
-    }
-
-    static pickTarget(session, soldier, targetCounts) {
-        const { wall, enemies } = session;
-        const wallRightFace = wall.x + wall.halfThickness;
-        let bestEnemy = null;
-        let bestScore = -Infinity;
-
-        for (const e of enemies) {
-            if (e.hp <= 0 || e.x < wall.x - 8) continue;
-
-            const dist = Math.hypot(e.x - soldier.x, e.y - soldier.y);
-            let score = -dist;
-
-            const distToWall = Math.max(0, e.x - (wallRightFace + e.radius));
-            if (distToWall <= 12) {
-                score += 220;
-            } else if (distToWall <= 95) {
-                score += 120;
-            }
-
-            if (soldier.unitType === 'cavalry' && (e.type === 'saboteur' || e.type === 'boss')) {
-                score += 150;
-            } else if (e.type === 'saboteur') {
-                score += 95;
-            }
-
-            const assigned = targetCounts.get(e) || 0;
-            const effectiveAssigned = soldier.target === e ? Math.max(0, assigned - 1) : assigned;
-            score -= effectiveAssigned * (soldier.unitType === 'archer' ? 35 : 85);
-
-            if (soldier.target === e) {
-                score += 65;
-            }
-
-            if (score > bestScore) {
-                bestScore = score;
-                bestEnemy = e;
-            }
-        }
-
-        return bestEnemy;
     }
 
     static update(session, dt) {
@@ -237,17 +187,62 @@ export class SoldierSystem {
         }
     }
 
-    static _updateCombatSoldiers(session, dt) {
-        const { soldiers, enemies, wall, king } = session;
-        const wallRightFace = wall.x + wall.halfThickness;
-        const gateMidY = (wall.gateTopY + wall.gateBottomY) * 0.5;
+    static _findEnemyInRange(session, s) {
+        const { enemies, wall } = session;
+        let bestTarget = null;
+        let bestDist = Infinity;
 
-        const targetCounts = new Map();
-        for (const s of soldiers) {
-            if (s.target && s.target.hp > 0) {
-                targetCounts.set(s.target, (targetCounts.get(s.target) || 0) + 1);
+        if (s.unitType === 'archer') {
+            for (const e of enemies) {
+                if (e.hp <= 0 || e.x < wall.x - 4) continue;
+                const d = Math.hypot(e.x - s.x, e.y - s.y);
+                if (d <= s.range + e.radius && d < bestDist) {
+                    bestDist = d;
+                    bestTarget = e;
+                }
+            }
+            return bestTarget;
+        }
+
+        const triggerReach = s.unitType === 'tank'
+            ? Math.max(42, Math.round(s.cleaveRadius * 0.72))
+            : 42;
+
+        for (const e of enemies) {
+            if (e.hp <= 0) continue;
+            if (!hasLineOfSightAcrossWall(s.x, s.y, e.x, e.y, wall)) continue;
+            const d = Math.hypot(e.x - s.x, e.y - s.y);
+            if (d <= e.radius + triggerReach && d < bestDist) {
+                bestDist = d;
+                bestTarget = e;
             }
         }
+
+        return bestTarget;
+    }
+
+    static _findNearestAggroEnemy(session, s, maxAggroRange) {
+        const { enemies, wall } = session;
+        let bestTarget = null;
+        let bestDist = maxAggroRange;
+
+        for (const e of enemies) {
+            if (e.hp <= 0 || e.x < wall.x - 4) continue;
+            if (!hasLineOfSightAcrossWall(s.x, s.y, e.x, e.y, wall)) continue;
+            const d = Math.hypot(e.x - s.x, e.y - s.y);
+            if (d < bestDist) {
+                bestDist = d;
+                bestTarget = e;
+            }
+        }
+
+        return bestTarget;
+    }
+
+    static _updateCombatSoldiers(session, dt) {
+        const { soldiers, wall } = session;
+        const wallRightFace = wall.x + wall.halfThickness;
+        const gateMidY = (wall.gateTopY + wall.gateBottomY) * 0.5;
 
         for (let i = soldiers.length - 1; i >= 0; i--) {
             const s = soldiers[i];
@@ -258,9 +253,8 @@ export class SoldierSystem {
             }
 
             if (s.hitFlash > 0) s.hitFlash -= dt;
-            if (s.attackTimer > 0) s.attackTimer -= dt;
-            if (s.swingTimer > 0) s.swingTimer -= dt;
-            if (s.retargetTimer > 0) s.retargetTimer -= dt;
+            if (s.attackTimer > 0) s.attackTimer = Math.max(0, s.attackTimer - dt);
+            if (s.swingTimer > 0) s.swingTimer = Math.max(0, s.swingTimer - dt);
 
             if (s.pendingAttack && s.swingTimer <= s.pendingAttack.hitAt) {
                 const pending = s.pendingAttack;
@@ -270,83 +264,75 @@ export class SoldierSystem {
 
             const isInsideVillage = s.x <= wallRightFace + 2;
 
-            const currentTargetInvalid =
-                !s.target ||
-                s.target.hp <= 0 ||
-                enemies.indexOf(s.target) === -1 ||
-                s.target.x < wall.x - 8;
-
-            if (currentTargetInvalid || s.retargetTimer <= 0) {
-                if (s.target) {
-                    const prevCount = targetCounts.get(s.target) || 0;
-                    if (prevCount > 0) targetCounts.set(s.target, prevCount - 1);
-                }
-                s.target = this.pickTarget(session, s, targetCounts);
-                if (s.target) {
-                    targetCounts.set(s.target, (targetCounts.get(s.target) || 0) + 1);
-                }
-                s.retargetTimer = 0.25 + (i % 4) * 0.05;
-            }
-
-            let destX = s.guardX;
-            let destY = s.guardY;
-
             if (isInsideVillage) {
-                if (s.x < wall.x - 10 && Math.abs(s.y - gateMidY) > 22) {
-                    destX = wall.x - 28;
-                    destY = gateMidY;
-                } else {
-                    destX = wallRightFace + s.radius + 20;
-                    destY = gateMidY;
-                }
-            } else if (s.target) {
-                const t = s.target;
-                const flankOffsetY = ((s.slotSeed % 3) - 1) * 14;
+                const destX = s.x < wall.x - 10 && Math.abs(s.y - gateMidY) > 22
+                    ? wall.x - 28
+                    : wallRightFace + s.radius + 20;
+                const destY = gateMidY;
+                const dx = destX - s.x;
+                const dy = destY - s.y;
+                const dist = Math.hypot(dx, dy);
 
-                if (s.unitType === 'archer') {
-                    const preferredRange = Math.max(80, s.range - 50);
-                    const desiredX = t.x - preferredRange + (s.slotSeed - 2) * 10;
-                    destX = Math.max(wallRightFace + 28, Math.min(1190, desiredX));
-                    destY = Math.max(100, Math.min(678, s.guardY * 0.35 + t.y * 0.65 + flankOffsetY));
-                } else {
-                    const isHuggingWall = t.x <= wallRightFace + t.radius + 24;
-                    if (isHuggingWall) {
-                        destX = Math.max(wallRightFace + s.radius + 6, t.x + t.radius + 10);
-                        destY = Math.max(100, Math.min(678, t.y + flankOffsetY));
-                    } else {
-                        destX = Math.max(wallRightFace + s.radius + 6, t.x - t.radius - 14);
-                        destY = Math.max(100, Math.min(678, t.y + flankOffsetY * 0.5));
-                    }
+                if (dist > 4) {
+                    const vx = (dx / dist) * s.speed;
+                    const vy = (dy / dist) * s.speed;
+                    moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
+                    s.facingX = 1;
                 }
-            } else if (king && king.x > wallRightFace + 40) {
-                const formationOffset = s.unitType === 'archer' ? -95 : s.unitType === 'tank' ? -20 : 15;
-                destX = Math.max(s.guardX, Math.min(1180, king.x + formationOffset + (s.slotSeed - 2) * 12));
-                destY = s.guardY;
-            }
-
-            const dx = destX - s.x;
-            const dy = destY - s.y;
-            const dist = Math.hypot(dx, dy);
-
-            if (dist > 6) {
-                const vx = (dx / dist) * s.speed;
-                const vy = (dy / dist) * s.speed;
-                moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
-                if (Math.abs(vx) > 14 && !s.pendingAttack) {
-                    s.facingX = vx > 0 ? 1 : -1;
-                }
-                if (s.unitType === 'cavalry') {
-                    s.chargeTimer += dt;
-                    if (s.chargeTimer >= 1.2) {
-                        s.chargeReady = true;
-                    }
-                }
-            }
-
-            if (s.unitType === 'archer') {
-                this._updateArcherCombat(session, s);
             } else {
-                this._updateMeleeCombat(session, s);
+                const targetInRange = this._findEnemyInRange(session, s);
+
+                if (targetInRange) {
+                    if (s.unitType === 'archer') {
+                        this._triggerArcherAttack(s, targetInRange);
+                    } else {
+                        this._triggerMeleeAttack(s, targetInRange);
+                    }
+                } else if (!s.pendingAttack) {
+                    const aggroRange = s.unitType === 'archer' ? s.range + 240 : 380;
+                    const aggroEnemy = this._findNearestAggroEnemy(session, s, aggroRange);
+
+                    if (aggroEnemy) {
+                        const dx = aggroEnemy.x - s.x;
+                        const dy = aggroEnemy.y - s.y;
+                        const dist = Math.hypot(dx, dy);
+
+                        if (dist > 4) {
+                            const rawVx = (dx / dist) * s.speed;
+                            const vx = rawVx < 0 && s.unitType === 'archer' ? 0 : rawVx;
+                            const vy = (dy / dist) * s.speed;
+                            moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
+                            s.facingX = dx >= 0 ? 1 : -1;
+
+                            if (s.unitType === 'cavalry') {
+                                s.chargeTimer += dt;
+                                if (s.chargeTimer >= 1.4) {
+                                    s.chargeReady = true;
+                                }
+                            }
+                        }
+                    } else {
+                        const destX = 1220;
+                        const destY = s.guardY;
+                        const dx = Math.max(0, destX - s.x);
+                        const dy = destY - s.y;
+                        const dist = Math.hypot(dx, dy);
+
+                        if (dist > 4) {
+                            const vx = Math.max(0, (dx / dist) * s.speed);
+                            const vy = (dy / dist) * s.speed;
+                            moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
+                            s.facingX = 1;
+
+                            if (s.unitType === 'cavalry') {
+                                s.chargeTimer += dt;
+                                if (s.chargeTimer >= 1.4) {
+                                    s.chargeReady = true;
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             s.lastKnownHp = s.hp;
@@ -358,62 +344,22 @@ export class SoldierSystem {
         }
     }
 
-    static _updateArcherCombat(session, s) {
-        const { enemies, wall } = session;
-        if (s.attackTimer > 0 || s.pendingAttack) return;
+    static _triggerArcherAttack(s, target) {
+        if (s.attackTimer > 0 || s.pendingAttack || !target) return;
 
-        let bestTarget = null;
-        let bestDist = Infinity;
-
-        for (const e of enemies) {
-            if (e.hp <= 0 || e.x < wall.x - 4) continue;
-            const d = Math.hypot(e.x - s.x, e.y - s.y);
-            if (d <= s.range + e.radius) {
-                const scoreDist = e === s.target ? d - 40 : d;
-                if (scoreDist < bestDist) {
-                    bestDist = scoreDist;
-                    bestTarget = e;
-                }
-            }
-        }
-
-        if (bestTarget) {
-            const swingDuration = 0.36;
-            s.attackTimer = s.attackCooldown;
-            s.swingTimer = swingDuration;
-            s.facingX = bestTarget.x >= s.x ? 1 : -1;
-            s.pendingAttack = {
-                type: 'archer',
-                target: bestTarget,
-                hitAt: swingDuration * 0.55
-            };
-        }
+        const swingDuration = 0.34;
+        s.attackTimer = s.attackCooldown;
+        s.swingTimer = swingDuration;
+        s.facingX = target.x >= s.x ? 1 : -1;
+        s.pendingAttack = {
+            type: 'archer',
+            target,
+            hitAt: swingDuration * 0.55
+        };
     }
 
-    static _updateMeleeCombat(session, s) {
-        const { enemies, wall } = session;
-        if (s.attackTimer > 0 || s.pendingAttack) return;
-
-        let strikeTarget = null;
-        let bestMeleeDist = Infinity;
-        const triggerReach = s.unitType === 'tank'
-            ? Math.max(42, Math.round(s.cleaveRadius * 0.72))
-            : 42;
-
-        for (const e of enemies) {
-            if (e.hp <= 0) continue;
-            if (!hasLineOfSightAcrossWall(s.x, s.y, e.x, e.y, wall)) continue;
-            const d = Math.hypot(e.x - s.x, e.y - s.y);
-            if (d <= e.radius + triggerReach) {
-                const effectiveDist = e === s.target ? d - 20 : d;
-                if (effectiveDist < bestMeleeDist) {
-                    bestMeleeDist = effectiveDist;
-                    strikeTarget = e;
-                }
-            }
-        }
-
-        if (!strikeTarget) return;
+    static _triggerMeleeAttack(s, strikeTarget) {
+        if (s.attackTimer > 0 || s.pendingAttack || !strikeTarget) return;
 
         const swingDuration = s.unitType === 'tank' ? 0.44 : s.unitType === 'cavalry' ? 0.38 : 0.34;
         s.attackTimer = s.attackCooldown;
@@ -456,7 +402,7 @@ export class SoldierSystem {
             const dx = target.x - startX;
             const dy = (target.y - 18) - startY;
             const len = Math.max(1, Math.hypot(dx, dy));
-            const arrowSpeed = 560;
+            const arrowSpeed = 520;
 
             session.arrows.push({
                 x: startX,
@@ -504,7 +450,7 @@ export class SoldierSystem {
 
         if (pending.type === 'cavalry') {
             const isCharge = s.chargeReady;
-            const dmg = isCharge ? Math.round(s.damage * 2.0) : s.damage;
+            const dmg = isCharge ? Math.round(s.damage * 2.1) : s.damage;
             s.chargeReady = false;
             s.chargeTimer = 0;
 
