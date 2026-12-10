@@ -8,9 +8,11 @@ export const TIER_1 = {
     wave: {
         prepDuration: 8.0,
         levelDuration: 60.0,
-        baseEnemies: 100,
-        enemiesPerLevel: 100,
-        bossReinforceInterval: 2.6
+        baseEnemies: 0,
+        enemiesPerLevel: 200,
+        spawnExponent: 2.0,
+        minGroupSize: 2,
+        maxGroupSize: 16
     },
     scaling: {
         base: 1.0,
@@ -19,8 +21,9 @@ export const TIER_1 = {
     enemyPool: [
         {
             type: 'saboteur',
-            minProgress: 0.35,
-            maxRoll: 0.08,
+            minLevel: 4,
+            minProgress: 0.22,
+            maxRoll: 0.10,
             radius: 16,
             height: 36,
             baseSpeed: 110,
@@ -34,8 +37,9 @@ export const TIER_1 = {
         },
         {
             type: 'brute',
-            minProgress: 0.18,
-            maxRoll: 0.20,
+            minLevel: 3,
+            minProgress: 0.14,
+            maxRoll: 0.24,
             radius: 24,
             height: 54,
             baseSpeed: 44,
@@ -49,13 +53,14 @@ export const TIER_1 = {
         },
         {
             type: 'skeleton_archer',
+            minLevel: 2,
             minProgress: 0.08,
-            maxRoll: 0.36,
+            maxRoll: 0.42,
             radius: 16,
             height: 44,
-            baseSpeed: 58,
-            speedPerLevel: 1.8,
-            maxBonusSpeed: 18,
+            baseSpeed: 24,
+            speedPerLevel: 0.7,
+            maxBonusSpeed: 7,
             baseHp: 38,
             baseDamage: 8,
             attackRange: 245,
@@ -66,6 +71,7 @@ export const TIER_1 = {
         },
         {
             type: 'goblin',
+            minLevel: 1,
             minProgress: 0.0,
             maxRoll: 1.0,
             radius: 16,
@@ -82,6 +88,8 @@ export const TIER_1 = {
     ],
     boss: {
         type: 'boss',
+        minLevel: 5,
+        escortCount: 15,
         radius: 42,
         height: 112,
         speed: 38,

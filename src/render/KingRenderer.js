@@ -20,7 +20,7 @@ export class KingRenderer {
         ctx.scale(1, PERSPECTIVE_Y);
         ctx.beginPath();
         ctx.arc(0, 0, king.attackRange, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.12)';
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.14)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.restore();
@@ -310,16 +310,17 @@ export class KingRenderer {
         ctx.fillStyle = tint('#fff8eb');
         ctx.fillRect(4, -8, 2, 16);
 
+        // Lame raccourcie pour correspondre à la portée de mêlée serrée (50px)
         ctx.fillStyle = tint('#12111a');
-        ctx.fillRect(8, -4, 34, 8);
+        ctx.fillRect(8, -4, 24, 8);
         ctx.fillStyle = tint('#cbd5e1');
-        ctx.fillRect(8, -3, 32, 6);
+        ctx.fillRect(8, -3, 22, 6);
         ctx.fillStyle = tint('#fff8eb');
-        ctx.fillRect(8, -3, 30, 3);
+        ctx.fillRect(8, -3, 20, 3);
         ctx.fillStyle = tint('#67e8f9');
-        ctx.fillRect(10, -1, 22, 2);
+        ctx.fillRect(10, -1, 14, 2);
         ctx.fillStyle = tint('#fff8eb');
-        ctx.fillRect(40, -2, 3, 4);
+        ctx.fillRect(30, -2, 3, 4);
 
         ctx.restore();
         ctx.restore();

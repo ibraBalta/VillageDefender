@@ -18,7 +18,7 @@ export class SoldierSystem {
                 scale: 1,
                 guardX: session.wall.x + 84 + (plotIndex % 3) * 16,
                 guardY: clampedLaneY,
-                speed: 125,
+                speed: 24, // Équivalent skeleton_archer
                 hp: stats.archerHp,
                 maxHp: stats.archerHp,
                 lastKnownHp: stats.archerHp,
@@ -46,7 +46,7 @@ export class SoldierSystem {
                 scale: 1,
                 guardX: session.wall.x + 225 + (plotIndex % 3) * 24,
                 guardY: clampedLaneY,
-                speed: stats.cavalrySpeed,
+                speed: 110, // Équivalent saboteur
                 hp: stats.cavalryHp,
                 maxHp: stats.cavalryHp,
                 lastKnownHp: stats.cavalryHp,
@@ -75,7 +75,7 @@ export class SoldierSystem {
                 scale: stats.tankScale,
                 guardX: session.wall.x + 125 + (plotIndex % 2) * 22,
                 guardY: clampedLaneY,
-                speed: 92,
+                speed: 44, // Équivalent brute
                 hp: stats.tankHp,
                 maxHp: stats.tankHp,
                 lastKnownHp: stats.tankHp,
@@ -103,7 +103,7 @@ export class SoldierSystem {
             scale: 1,
             guardX: session.wall.x + 170 + (plotIndex % 3) * 24,
             guardY: clampedLaneY,
-            speed: 132,
+            speed: 72, // Équivalent goblin
             hp: stats.swordsmanHp,
             maxHp: stats.swordsmanHp,
             lastKnownHp: stats.swordsmanHp,
@@ -279,18 +279,55 @@ export class SoldierSystem {
                     moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
                     s.facingX = 1;
                 }
+            } else if (s.unitType === 'archer') {
+                const targetInRange = this._findEnemyInRange(session, s);
+
+                if (targetInRange) {
+                    this._triggerArcherAttack(s, targetInRange);
+                }
+
+                if (!s.pendingAttack) {
+                    const moveTarget = targetInRange || this._findNearestAggroEnemy(session, s, s.range + 450);
+
+                    if (moveTarget) {
+                        const dx = moveTarget.x - s.x;
+                        const dy = moveTarget.y - s.y;
+                        const dist = Math.hypot(dx, dy);
+                        const stopDist = moveTarget.radius + s.radius + 26;
+                        const currentSpeed = targetInRange ? s.speed * 0.45 : s.speed;
+
+                        if (dist > stopDist) {
+                            const vx = (dx / dist) * currentSpeed;
+                            const vy = (dy / dist) * currentSpeed;
+                            moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
+                            if (Math.abs(dx) > 2) {
+                                s.facingX = dx >= 0 ? 1 : -1;
+                            }
+                        } else if (Math.abs(dx) > 2) {
+                            s.facingX = dx >= 0 ? 1 : -1;
+                        }
+                    } else {
+                        const destX = 1220;
+                        const destY = s.guardY;
+                        const dx = Math.max(0, destX - s.x);
+                        const dy = destY - s.y;
+                        const dist = Math.hypot(dx, dy);
+
+                        if (dist > 4) {
+                            const vx = (dx / dist) * s.speed;
+                            const vy = (dy / dist) * s.speed;
+                            moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
+                            s.facingX = 1;
+                        }
+                    }
+                }
             } else {
                 const targetInRange = this._findEnemyInRange(session, s);
 
                 if (targetInRange) {
-                    if (s.unitType === 'archer') {
-                        this._triggerArcherAttack(s, targetInRange);
-                    } else {
-                        this._triggerMeleeAttack(s, targetInRange);
-                    }
+                    this._triggerMeleeAttack(s, targetInRange);
                 } else if (!s.pendingAttack) {
-                    const aggroRange = s.unitType === 'archer' ? s.range + 240 : 380;
-                    const aggroEnemy = this._findNearestAggroEnemy(session, s, aggroRange);
+                    const aggroEnemy = this._findNearestAggroEnemy(session, s, 380);
 
                     if (aggroEnemy) {
                         const dx = aggroEnemy.x - s.x;
@@ -298,8 +335,7 @@ export class SoldierSystem {
                         const dist = Math.hypot(dx, dy);
 
                         if (dist > 4) {
-                            const rawVx = (dx / dist) * s.speed;
-                            const vx = rawVx < 0 && s.unitType === 'archer' ? 0 : rawVx;
+                            const vx = (dx / dist) * s.speed;
                             const vy = (dy / dist) * s.speed;
                             moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
                             s.facingX = dx >= 0 ? 1 : -1;

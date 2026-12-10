@@ -32,6 +32,11 @@ export function getLevelConfig(level) {
 
     const offset = Math.max(0, level - 1);
     const enemyScale = tierConfig.scaling.base + offset * tierConfig.scaling.perLevel;
+    const filteredPool = (tierConfig.enemyPool || []).filter(
+        (entry) => level >= (entry.minLevel ?? 1)
+    );
+    const hasBossForLevel =
+        tierConfig.boss && level >= (tierConfig.boss.minLevel ?? 1);
 
     return {
         level,
@@ -42,10 +47,14 @@ export function getLevelConfig(level) {
             prepDuration: tierConfig.wave.prepDuration,
             levelDuration: tierConfig.wave.levelDuration,
             totalWaveEnemies: tierConfig.wave.baseEnemies + level * tierConfig.wave.enemiesPerLevel,
-            bossReinforceInterval: tierConfig.wave.bossReinforceInterval
+            spawnExponent: tierConfig.wave.spawnExponent ?? 2.3,
+            minGroupSize: tierConfig.wave.minGroupSize ?? 1,
+            maxGroupSize: tierConfig.wave.maxGroupSize ?? 10,
+            bossReinforceInterval: tierConfig.wave.bossReinforceInterval ?? 2.8,
+            bossReinforceMinInterval: tierConfig.wave.bossReinforceMinInterval ?? 1.35
         },
         enemyScale,
-        enemyPool: tierConfig.enemyPool,
-        boss: tierConfig.boss
+        enemyPool: filteredPool,
+        boss: hasBossForLevel ? tierConfig.boss : null
     };
 }

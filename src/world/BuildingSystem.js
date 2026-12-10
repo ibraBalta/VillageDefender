@@ -4,8 +4,8 @@ import { SoldierSystem } from './SoldierSystem.js';
 export const BUILDING_DEFS = [
     { id: 'barracks', unitType: 'swordsman', baseCost: 20, color: '#4ea8de', icon: '⚔' },
     { id: 'archery', unitType: 'archer', baseCost: 24, color: '#90e0ef', icon: '🏹' },
-    { id: 'stable', unitType: 'cavalry', baseCost: 28, color: '#ffd166', icon: '🐎' },
     { id: 'citadel', unitType: 'tank', baseCost: 32, color: '#e07a5f', icon: '🛡' },
+    { id: 'stable', unitType: 'cavalry', baseCost: 28, color: '#ffd166', icon: '🐎' },
     { id: 'mason', unitType: 'builder', baseCost: 20, color: '#52b788', icon: '🔨' }
 ];
 
@@ -60,9 +60,14 @@ export class BuildingSystem {
         if (!plot || !plot.unlocked || !plot.hovered) return [];
 
         if (!plot.building) {
+            const availableDefs = BUILDING_DEFS.filter(
+                (def) => !session.meta || session.meta.isBuildingUnlocked(def.id)
+            );
+            if (availableDefs.length === 0) return [];
+
             const wheelRadius = 56;
-            return BUILDING_DEFS.map((def, idx) => {
-                const angle = -Math.PI * 0.5 + (idx * Math.PI * 2) / BUILDING_DEFS.length;
+            return availableDefs.map((def, idx) => {
+                const angle = -Math.PI * 0.5 + (idx * Math.PI * 2) / availableDefs.length;
                 return {
                     action: 'build',
                     type: def.id,
@@ -138,6 +143,8 @@ export class BuildingSystem {
 
     static construct(session, plot, typeId) {
         if (!plot || !plot.unlocked || plot.building) return false;
+        if (session.meta && !session.meta.isBuildingUnlocked(typeId)) return false;
+
         const cost = this.getBuildingCost(typeId, 1);
         if (session.coins < cost) return false;
 

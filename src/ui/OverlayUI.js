@@ -237,7 +237,7 @@ const UI_SPRITES = {
 
 const TAB_CONFIG = {
     soldiers: {
-        branches: ['barracks', 'archery', 'stable', 'citadel', 'mason']
+        branches: ['barracks', 'archery', 'citadel', 'stable', 'mason']
     },
     royal: {
         branches: ['king', 'wall', 'kingdom']
@@ -353,6 +353,16 @@ export class OverlayUI {
         return key ? i18n.t(key) : branchId;
     }
 
+    _getBranchLockedMessage(reqLevel) {
+        const key = `unlockAfterLevel_${reqLevel}`;
+        const translated = i18n.t(key);
+        if (translated && translated !== key) return translated;
+        const lang = String(i18n.lang || i18n.locale || 'fr').toLowerCase();
+        return lang.startsWith('en')
+            ? `Available after completing Level ${reqLevel}`
+            : `Disponible après avoir fini le level ${reqLevel}`;
+    }
+
     _getUpgradeDesc(itemId) {
         const key = `upg_${itemId}_desc`;
         const text = i18n.t(key);
@@ -412,10 +422,31 @@ export class OverlayUI {
 
         const frames = activeBranches
             .map((branchId) => {
-                const items = UPGRADE_DEFS.filter((u) => u.branch === branchId);
                 const branchKey = this._getBranchSpriteKey(branchId);
                 const portraitHtml = this._renderPortrait(branchKey, 'lg');
+                const unlocked = this.meta.isBranchUnlocked(branchId);
 
+                if (!unlocked) {
+                    const reqLevel = this.meta.getBranchRequiredLevel(branchId);
+                    const lockText = this._getBranchLockedMessage(reqLevel);
+                    return `
+                        <div class="unit-frame locked ${isRoyalTab ? 'royal' : ''}" style="opacity: 0.68;">
+                            <div class="frame-header">
+                                <div class="portrait-box ${isRoyalTab ? 'royal' : ''}">
+                                    ${portraitHtml}
+                                </div>
+                                <div class="frame-title">${escapeHtml(this._getBranchTitle(branchId))}</div>
+                            </div>
+                            <div class="upg-list" style="display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px 10px; min-height: 76px;">
+                                <span style="color: #94a3b8; font-weight: 700; font-size: 0.85rem;">
+                                    🔒 ${escapeHtml(lockText)}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const items = UPGRADE_DEFS.filter((u) => u.branch === branchId);
                 const rowsHtml = items
                     .map((item) => {
                         const lvl = this.meta.getUpgradeLevel(item.id);

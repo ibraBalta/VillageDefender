@@ -16,6 +16,9 @@ export class GameSession {
         this.isTouchDevice = isTouchDevice;
         this.onRunFinished = onRunFinished;
 
+        this.timeScale = 1;
+        this.godMode = false;
+
         this.reset();
     }
 
@@ -30,12 +33,15 @@ export class GameSession {
         const waveCfg = levelConfig.wave || {
             prepDuration: 8.0,
             levelDuration: 60.0,
-            totalWaveEnemies: 100 + level * 100,
-            bossReinforceInterval: 2.6
+            totalWaveEnemies: level * 200,
+            spawnExponent: 2.0,
+            minGroupSize: 2,
+            maxGroupSize: 16
         };
 
         this.level = level;
         this.levelConfig = levelConfig;
+        this.hasBoss = Boolean(levelConfig.boss);
         this.time = 0;
         this.prepDuration = waveCfg.prepDuration;
         this.levelDuration = waveCfg.levelDuration;
@@ -46,11 +52,15 @@ export class GameSession {
         this.coins = stats.startingCoins;
         this.coinCombo = 0;
         this.kills = 0;
+        this.mobsKilled = 0;
         this.crownScoreFromKills = 0;
 
         this.totalWaveEnemies = waveCfg.totalWaveEnemies;
-        this.bossReinforceInterval = waveCfg.bossReinforceInterval;
+        this.spawnExponent = waveCfg.spawnExponent ?? 2.0;
+        this.minGroupSize = waveCfg.minGroupSize ?? 2;
+        this.maxGroupSize = waveCfg.maxGroupSize ?? 16;
         this.enemiesSpawned = 0;
+        this.nextGroupSize = 1;
         this.spawnAccumulator = 0;
         this.bossSpawned = false;
         this.bossBannerTimer = 0;
@@ -119,12 +129,33 @@ export class GameSession {
         EnemySystem.damageEnemy(this, enemy, amount, isKingAttack);
     }
 
+    _enforceGodMode() {
+        if (!this.godMode) return;
+        if (this.king) {
+            this.king.hp = this.king.maxHp;
+            this.king.hitFlash = 0;
+        }
+        if (this.wall) {
+            this.wall.hp = this.wall.maxHp;
+            this.wall.hitFlash = 0;
+            this.wall.gateFlash = 0;
+        }
+    }
+
     update(rawDt, input) {
         if (this.isOver) return;
 
         const dt = Math.min(rawDt, 0.1);
-
         this.audio.syncMuteState();
+
+        const steps = Math.max(1, Math.min(8, Math.round(this.timeScale || 1)));
+        for (let step = 0; step < steps; step++) {
+            if (this.isOver) break;
+            this._stepSimulation(dt, input);
+        }
+    }
+
+    _stepSimulation(dt, input) {
         this.renderer.update(dt);
 
         if (this.hitStopTimer > 0) {
@@ -139,6 +170,8 @@ export class GameSession {
         if (this.king.hitFlash > 0) this.king.hitFlash -= dt;
         if (this.bossBannerTimer > 0) this.bossBannerTimer -= dt;
 
+        this._enforceGodMode();
+
         KingController.update(this, dt, input);
         BuildingSystem.update(this, dt);
         EnemySystem.updateSpawner(this, dt);
@@ -147,6 +180,7 @@ export class GameSession {
         resolveUnitCollisions(this);
         EnemySystem.updateArrows(this, dt);
 
+        this._enforceGodMode();
         this._updateCoinsAndEffects(dt);
         this._checkEndConditions();
     }
@@ -212,6 +246,10 @@ export class GameSession {
 
     _checkEndConditions() {
         if (this.isOver) return;
+        if (this.godMode) {
+            this._enforceGodMode();
+            return;
+        }
         if (this.wall.hp <= 0) {
             this.wall.hp = 0;
             this._finishRun('defeat_wall');
@@ -230,7 +268,7 @@ export class GameSession {
         let bossBonus = 0;
 
         if (isVictory) {
-            bossBonus = 28 * this.level;
+            bossBonus = this.hasBoss ? 28 * this.level : 14 * this.level;
             this.audio.playVictory();
             cgSDK.happytime();
         } else if (this.bossRef) {

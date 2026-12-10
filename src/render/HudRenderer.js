@@ -248,7 +248,11 @@ export class HudRenderer {
             label: `${i18n.t('wall')} ${Math.ceil(session.wall.hp)}`
         });
 
-        // 6. Barre centrale de Vague / Boss
+        // 6. Barre centrale de Vague / Mobs / Boss
+        const mobsKilled = session.mobsKilled ?? session.kills;
+        const totalMobs = session.totalWaveEnemies;
+        const mobCounterText = `MOBS ${mobsKilled}/${totalMobs}`;
+
         if (session.bossRef && session.bossRef.hp > 0) {
             this._drawIconProgressBar(ctx, {
                 x: 640,
@@ -261,30 +265,41 @@ export class HudRenderer {
                 brightColor: '#e879f9',
                 borderColor: '#c084fc',
                 iconType: 'boss',
-                label: `${i18n.t('boss')}  •  ${Math.ceil(session.bossRef.hp)} / ${Math.ceil(session.bossRef.maxHp)}`
+                label: `${i18n.t('boss')} ${Math.ceil(session.bossRef.hp)}/${Math.ceil(session.bossRef.maxHp)}  •  ${mobCounterText}`
             });
         } else {
             const prepDuration = session.prepDuration || 0;
             const waveTime = Math.max(0, session.time - prepDuration);
             const remaining = Math.max(0, session.levelDuration - waveTime);
-            const timeRatio = 1 - remaining / session.levelDuration;
             const secs = Math.ceil(remaining);
             const mins = Math.floor(secs / 60);
             const remSecs = secs % 60;
-            const timeLabel = `${mins < 10 ? '0' : ''}${mins}:${remSecs < 10 ? '0' : ''}${remSecs}   →   ${i18n.t('boss')}`;
+            const timeStr = `${mins < 10 ? '0' : ''}${mins}:${remSecs < 10 ? '0' : ''}${remSecs}`;
+
+            const barRatio = remaining > 0
+                ? 1 - remaining / session.levelDuration
+                : Math.min(1, mobsKilled / Math.max(1, totalMobs));
+
+            const barLabel = session.hasBoss
+                ? remaining > 0
+                    ? `${timeStr}  •  ${mobCounterText}  →  ${i18n.t('boss')}`
+                    : `${mobCounterText}`
+                : remaining > 0
+                    ? `${timeStr}  •  ${mobCounterText}`
+                    : `${mobCounterText}`;
 
             this._drawIconProgressBar(ctx, {
                 x: 640,
                 y: 11,
                 w: 416,
                 h: 31,
-                ratio: timeRatio,
+                ratio: barRatio,
                 darkColor: '#881337',
                 midColor: '#e11d48',
                 brightColor: '#fb923c',
                 borderColor: '#ca8a04',
                 iconType: 'boss',
-                label: timeLabel
+                label: barLabel
             });
         }
 

@@ -7,48 +7,142 @@ export class EnemySystem {
         const waveTime = session.time - prepDuration;
         if (waveTime < 0) return;
 
+        const levelCfg = session.levelConfig || getLevelConfig(session.level);
+        const escortReserved = session.hasBoss
+            ? Math.min(session.totalWaveEnemies, levelCfg.boss?.escortCount ?? 15)
+            : 0;
+        const regularWaveTarget = Math.max(0, session.totalWaveEnemies - escortReserved);
+
         const progress = Math.min(1, waveTime / session.levelDuration);
-        const reinforceInterval = session.bossReinforceInterval || 2.6;
 
         if (waveTime < session.levelDuration) {
-            const targetSpawned = Math.floor(Math.pow(progress, 1.05) * session.totalWaveEnemies);
-            while (session.enemiesSpawned < targetSpawned) {
-                this.spawnWaveEnemy(session, progress);
-                session.enemiesSpawned++;
+            const exponent = session.spawnExponent || 2.0;
+            const curvedProgress = 0.2 * progress + 0.8 * Math.pow(progress, exponent);
+            const targetSpawned = Math.floor(curvedProgress * regularWaveTarget);
+
+            if (!session.nextGroupSize || session.nextGroupSize < 1) {
+                session.nextGroupSize = this._rollGroupSize(session, progress);
             }
-        } else if (!session.bossSpawned) {
+
+            while (session.enemiesSpawned < targetSpawned) {
+                const remaining = regularWaveTarget - session.enemiesSpawned;
+                const due = targetSpawned - session.enemiesSpawned;
+
+                if (due < session.nextGroupSize && progress < 0.96) {
+                    break;
+                }
+
+                const count = Math.min(session.nextGroupSize, remaining);
+                if (count <= 0) break;
+                this.spawnEnemyGroup(session, progress, count);
+                session.enemiesSpawned += count;
+                session.nextGroupSize = this._rollGroupSize(session, progress);
+            }
+            return;
+        }
+
+        // Apparition du Boss + dernier groupe d'escorte en même temps
+        if (session.hasBoss && !session.bossSpawned) {
             session.bossSpawned = true;
             session.bossBannerTimer = 2.6;
             session.audio.playBossHorn();
             session.renderer.triggerShake(10, 0.35);
             this.spawnBoss(session);
-        } else if (session.bossRef && session.bossRef.hp > 0) {
-            session.spawnAccumulator += dt;
-            if (session.spawnAccumulator >= reinforceInterval) {
-                session.spawnAccumulator = 0;
-                this.spawnWaveEnemy(session, 0.6);
+
+            const remainingMobs = session.totalWaveEnemies - session.enemiesSpawned;
+            const finalGroupCount = Math.min(
+                remainingMobs,
+                Math.max(escortReserved, 10)
+            );
+            if (finalGroupCount > 0) {
+                this.spawnEnemyGroup(session, 1, finalGroupCount);
+                session.enemiesSpawned += finalGroupCount;
             }
+        }
+
+        // Termine le spawn de tous les mobs restants du quota total sans plafond actif
+        while (session.enemiesSpawned < session.totalWaveEnemies) {
+            const remaining = session.totalWaveEnemies - session.enemiesSpawned;
+            const count = Math.min(session.nextGroupSize || 6, remaining);
+            if (count <= 0) break;
+            this.spawnEnemyGroup(session, 1, count);
+            session.enemiesSpawned += count;
+            session.nextGroupSize = this._rollGroupSize(session, 1);
+        }
+
+        // Victoire uniquement quand TOUS les mobs ET le Boss (si présent) sont éliminés
+        const allMobsSpawned = session.enemiesSpawned >= session.totalWaveEnemies;
+        const bossCleared = !session.hasBoss || (session.bossSpawned && (!session.bossRef || session.bossRef.hp <= 0));
+
+        if (allMobsSpawned && bossCleared && session.enemies.length === 0) {
+            session._finishRun('victory');
         }
     }
 
-    static spawnWaveEnemy(session, progress) {
-        const levelCfg = session.levelConfig || getLevelConfig(session.level);
-        const pool = levelCfg.enemyPool;
-        if (!pool || pool.length === 0) return;
+    static _rollGroupSize(session, progress) {
+        const baseMin = session.minGroupSize ?? 2;
+        const baseMax = session.maxGroupSize ?? 16;
 
-        const scale = levelCfg.enemyScale;
-        const spawnX = 1265;
-        const spawnY = 110 + Math.random() * 550;
+        const minSize = Math.max(1, Math.round(baseMin + Math.pow(progress, 1.5) * 4));
+        const maxSize = Math.max(
+            minSize,
+            Math.round(baseMin + 1 + Math.pow(progress, 1.35) * (baseMax - baseMin))
+        );
+
+        return minSize + Math.floor(Math.random() * (maxSize - minSize + 1));
+    }
+
+    static _pickEnemyTemplate(pool, progress, level = 1) {
+        const eligible = pool.filter((c) => level >= (c.minLevel ?? 1));
+        const activePool = eligible.length > 0 ? eligible : pool;
         const roll = Math.random();
 
-        let template = pool[pool.length - 1];
-        for (const candidate of pool) {
+        let template = activePool[activePool.length - 1];
+        for (const candidate of activePool) {
             if (progress > candidate.minProgress && roll < candidate.maxRoll) {
                 template = candidate;
                 break;
             }
         }
+        return template;
+    }
 
+    static spawnWaveEnemy(session, progress) {
+        this.spawnEnemyGroup(session, progress, 1);
+    }
+
+    static spawnEnemyGroup(session, progress, count) {
+        const levelCfg = session.levelConfig || getLevelConfig(session.level);
+        const pool = levelCfg.enemyPool;
+        if (!pool || pool.length === 0 || count <= 0) return;
+
+        const anchorY = 135 + Math.random() * 500;
+        const spreadY = Math.min(130, 32 + count * 10);
+        const spreadX = Math.min(140, 18 + count * 11);
+
+        // 45 % de meutes homogènes, 55 % d'escouades mixtes
+        const homogeneous = count >= 3 && Math.random() < 0.45;
+        const sharedTemplate = homogeneous
+            ? this._pickEnemyTemplate(pool, progress, session.level)
+            : null;
+
+        for (let idx = 0; idx < count; idx++) {
+            const template =
+                sharedTemplate || this._pickEnemyTemplate(pool, progress, session.level);
+            const isRanged = template.type === 'skeleton_archer';
+
+            const roleOffsetX = isRanged ? 28 + Math.random() * 24 : Math.random() * spreadX;
+            const offsetY = (Math.random() - 0.5) * 2 * spreadY;
+
+            const spawnX = 1265 + roleOffsetX;
+            const spawnY = Math.max(105, Math.min(665, anchorY + offsetY));
+
+            this._spawnEnemyFromTemplate(session, levelCfg, template, spawnX, spawnY);
+        }
+    }
+
+    static _spawnEnemyFromTemplate(session, levelCfg, template, spawnX, spawnY) {
+        const scale = levelCfg.enemyScale;
         const speedBonus = Math.min(
             template.maxBonusSpeed ?? 30,
             session.level * (template.speedPerLevel ?? 2.2)
@@ -295,7 +389,6 @@ export class EnemySystem {
                     };
                 }
             } else if (!e.pendingAttack) {
-                // Cherche un soldat ou le Roi à proximité pour l'engager en X et Y, sinon avance vers la muraille
                 const aggroTarget = this._findNearestAggroTarget(session, e, wallRightFace, 280);
                 const moveTargetX = aggroTarget ? aggroTarget.x : wallRightFace + e.radius;
                 const moveTargetY = aggroTarget ? aggroTarget.y : e.y;
@@ -538,26 +631,44 @@ export class EnemySystem {
                     hitAt: swingDuration * 0.55
                 };
             }
-        } else if (!e.pendingAttack) {
-            // Se rapproche d'une cible proche en X/Y ou avance vers la muraille sans jamais reculer
-            const aggroTarget = this._findNearestAggroTarget(session, e, wallRightFace, range + 220);
-            const moveTargetX = aggroTarget ? Math.min(e.x, aggroTarget.x) : wallRightFace + range * 0.85;
-            const moveTargetY = aggroTarget ? aggroTarget.y : e.y;
+        }
 
-            const dx = moveTargetX - e.x;
-            const dy = moveTargetY - e.y;
-            const dist = Math.hypot(dx, dy);
+        if (!e.pendingAttack) {
+            const moveUnit = target || this._findNearestAggroTarget(session, e, wallRightFace, range + 350);
+            const currentSpeed = (target || targetWall) ? e.speed * 0.45 : e.speed;
 
-            if (dist > 1) {
-                e.facingX = -1;
-                moveWithWallCollision(
-                    e,
-                    (dx / dist) * e.speed * dt,
-                    (dy / dist) * e.speed * dt,
-                    e.radius,
-                    wall,
-                    true
-                );
+            if (moveUnit) {
+                const dx = moveUnit.x - e.x;
+                const dy = moveUnit.y - e.y;
+                const dist = Math.hypot(dx, dy);
+                const stopDist = e.radius + (moveUnit.radius || 14) + 26;
+
+                if (dist > stopDist) {
+                    e.facingX = dx >= 0 ? 1 : -1;
+                    moveWithWallCollision(
+                        e,
+                        (dx / dist) * currentSpeed * dt,
+                        (dy / dist) * currentSpeed * dt,
+                        e.radius,
+                        wall,
+                        true
+                    );
+                }
+            } else {
+                const stopWallX = wallRightFace + e.radius + 4;
+                const dx = stopWallX - e.x;
+
+                if (dx < -1) {
+                    e.facingX = -1;
+                    moveWithWallCollision(
+                        e,
+                        -currentSpeed * dt,
+                        0,
+                        e.radius,
+                        wall,
+                        true
+                    );
+                }
             }
         }
     }
@@ -593,7 +704,10 @@ export class EnemySystem {
                 wall.gateFlash = 0.14;
             }
         }
+
         enemies.splice(index, 1);
+        session.mobsKilled += 1;
+        session.kills += 1;
     }
 
     static updateArrows(session, dt) {
@@ -784,6 +898,9 @@ export class EnemySystem {
             if (idx !== -1) session.enemies.splice(idx, 1);
 
             session.kills += 1;
+            if (enemy.type !== 'boss') {
+                session.mobsKilled += 1;
+            }
             session.crownScoreFromKills += enemy.crownValue;
             session.spawnParticles(enemy.x, enemy.y, '#ffd166', enemy.type === 'boss' ? 35 : 12);
 
@@ -801,10 +918,6 @@ export class EnemySystem {
                     `+${goldGained}●`,
                     '#ffd166'
                 );
-            }
-
-            if (enemy.type === 'boss') {
-                session._finishRun('victory');
             }
         }
     }

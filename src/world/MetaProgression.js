@@ -3,23 +3,35 @@ import { TOTAL_DISPLAYED_LEVELS, getLevelConfig } from './LevelConfig.js';
 
 const SAVE_KEY = 'bastion25d_meta_v2';
 
+// Niveau à terminer pour débloquer chaque branche (0 = disponible dès le départ)
+export const BRANCH_UNLOCK_LEVELS = {
+    barracks: 0,
+    mason: 0,
+    archery: 1,
+    citadel: 2,
+    stable: 3,
+    king: 0,
+    wall: 0,
+    kingdom: 0
+};
+
 export const UPGRADE_DEFS = [
     // Onglet Soldats : Épéiste
     { id: 'barracksPower', branch: 'barracks', maxLevel: 25, baseCost: 11, costMult: 1.21 },
 
-    // Onglet Soldats : Archer
+    // Onglet Soldats : Archer (débloqué après level 1)
     { id: 'archeryPower', branch: 'archery', maxLevel: 25, baseCost: 12, costMult: 1.21 },
     { id: 'archeryRange', branch: 'archery', maxLevel: 15, baseCost: 14, costMult: 1.24 },
 
-    // Onglet Soldats : Cavalier
-    { id: 'stablePower', branch: 'stable', maxLevel: 25, baseCost: 13, costMult: 1.22 },
-    { id: 'stableSpeed', branch: 'stable', maxLevel: 15, baseCost: 14, costMult: 1.24 },
-
-    // Onglet Soldats : Tank
+    // Onglet Soldats : Tank (débloqué après level 2)
     { id: 'citadelPower', branch: 'citadel', maxLevel: 25, baseCost: 14, costMult: 1.22 },
     { id: 'citadelSize', branch: 'citadel', maxLevel: 12, baseCost: 16, costMult: 1.26 },
 
-    // Onglet Soldats : Ouvrier
+    // Onglet Soldats : Cavalier (débloqué après level 3)
+    { id: 'stablePower', branch: 'stable', maxLevel: 25, baseCost: 13, costMult: 1.22 },
+    { id: 'stableSpeed', branch: 'stable', maxLevel: 15, baseCost: 14, costMult: 1.24 },
+
+    // Onglet Soldats : Ouvrier (disponible dès le début)
     { id: 'masonEfficiency', branch: 'mason', maxLevel: 25, baseCost: 11, costMult: 1.21 },
 
     // Onglet Royale : Le Roi
@@ -132,6 +144,29 @@ export class MetaProgression {
         return Math.max(1, this.data.highestLevel, maxCompleted + 1);
     }
 
+    getBranchRequiredLevel(branchId) {
+        return BRANCH_UNLOCK_LEVELS[branchId] ?? 0;
+    }
+
+    isBranchUnlocked(branchId) {
+        const reqLevel = this.getBranchRequiredLevel(branchId);
+        if (reqLevel <= 0) return true;
+        return (
+            this.isLevelCompleted(reqLevel) ||
+            this.getHighestUnlockedLevel() > reqLevel
+        );
+    }
+
+    isBuildingUnlocked(buildingId) {
+        return this.isBranchUnlocked(buildingId);
+    }
+
+    isUpgradeUnlocked(upgradeId) {
+        const def = UPGRADE_DEFS.find((u) => u.id === upgradeId);
+        if (!def) return false;
+        return this.isBranchUnlocked(def.branch);
+    }
+
     isLevelPlayable(level) {
         const cfg = getLevelConfig(level);
         if (cfg.isEmpty) return false;
@@ -163,6 +198,7 @@ export class MetaProgression {
     }
 
     canBuy(id) {
+        if (!this.isUpgradeUnlocked(id)) return false;
         const def = UPGRADE_DEFS.find((u) => u.id === id);
         if (!def) return false;
         const lvl = this.getUpgradeLevel(id);
@@ -208,42 +244,45 @@ export class MetaProgression {
         const tankScale = 1 + u.citadelSize * 0.06;
 
         return {
-            // Le Roi
+            // Le Roi (portée mêlée serrée pour empêcher le kite back)
             kingDamage: Math.round((26 + u.kingDamage * 6) * Math.pow(1.045, u.kingDamage)),
             kingMaxHp: Math.round((130 + u.kingHp * 26) * Math.pow(1.045, u.kingHp)),
             kingVillageRegen: Math.round((10 + u.kingHp * 2.5) * Math.pow(1.04, u.kingHp)),
             kingSpeed: 185,
-            kingAttackRange: 86,
+            kingAttackRange: 50,
             kingAttackCooldown: 0.46,
             kingMagnetRadius: 135,
 
-            // La Muraille & Le Royaume (4 emplacements et 60 gold de départ)
+            // La Muraille & Le Royaume
             wallMaxHp: Math.round((520 + u.wallHp * 110) * Math.pow(1.045, u.wallHp)),
             wallThornsRatio: Number((u.wallThorns * 0.12).toFixed(2)),
             unlockedPlots: Math.min(16, 4 + u.plotSlots),
             maxBuildingLevel: 3 + u.maxBuildingLvl,
             startingCoins: 60 + u.startingCoins * 15,
 
-            // Épéiste (frontline polyvalente)
+            // Épéiste (vitesse alignée sur Gobelin : 72)
             swordsmanDamage: Math.round((16 + u.barracksPower * 5) * Math.pow(1.045, u.barracksPower)),
             swordsmanHp: Math.round((95 + u.barracksPower * 28) * Math.pow(1.045, u.barracksPower)),
+            swordsmanSpeed: 72,
             swordsmanCooldown: 0.72,
 
-            // Archer (temps de tir fixé à 1.80s)
+            // Archer (vitesse alignée sur Archer Squelette : 24)
             archerDamage: Math.round((13 + u.archeryPower * 4.5) * Math.pow(1.045, u.archeryPower)),
             archerHp: Math.round((60 + u.archeryPower * 16) * Math.pow(1.04, u.archeryPower)),
+            archerSpeed: 24,
             archerCooldown: 1.80,
             archerRange: 300 + u.archeryRange * 20,
 
-            // Cavalier (interception rapide + charge)
+            // Cavalier (vitesse alignée sur Saboteur : 110 base, +30 max)
             cavalryDamage: Math.round((22 + u.stablePower * 6.5) * Math.pow(1.045, u.stablePower)),
             cavalryHp: Math.round((125 + u.stablePower * 34) * Math.pow(1.045, u.stablePower)),
-            cavalrySpeed: 190 + u.stableSpeed * 11,
+            cavalrySpeed: 110 + u.stableSpeed * 2,
             cavalryCooldown: 0.82,
 
-            // Tank (contrôle de foule & encaissement)
+            // Tank (vitesse alignée sur Brute : 44)
             tankHp: Math.round((340 + u.citadelPower * 85) * Math.pow(1.045, u.citadelPower)),
             tankDamage: Math.round((18 + u.citadelPower * 4.5) * Math.pow(1.045, u.citadelPower)),
+            tankSpeed: 44,
             tankCooldown: 1.1,
             tankScale,
             tankCleaveRadius: Math.round(68 * (1 + u.citadelSize * 0.08)),

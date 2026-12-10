@@ -2,8 +2,8 @@ export class DevTools {
     /**
      * @param {Object} options
      * @param {() => import('../world/GameSession.js').GameSession | null} options.getSession
-     * @param {Object} [options.meta] - Instance MetaProgression (optionnel si session.meta existe)
-     * @param {() => void} [options.onRestart] - Fonction pour relancer une partie proprement
+     * @param {Object} [options.meta]
+     * @param {() => void} [options.onRestart]
      */
     constructor({ getSession, meta = null, onRestart = null } = {}) {
         this.getSession = typeof getSession === 'function' ? getSession : () => null;
@@ -12,6 +12,7 @@ export class DevTools {
 
         this.isCollapsed = false;
         this.godMode = false;
+        this.timeScale = 1;
 
         const existing = document.getElementById('kingdom-devtools-root');
         if (existing) existing.remove();
@@ -20,7 +21,7 @@ export class DevTools {
         this._buildDOM();
         this._bindEvents();
 
-        this._tickInterval = setInterval(() => this._updateLoop(), 200);
+        this._tickInterval = setInterval(() => this._updateLoop(), 150);
     }
 
     _getMeta() {
@@ -42,12 +43,13 @@ export class DevTools {
         font-size: 12px;
         color: #f1faee;
         user-select: none;
+        -webkit-user-select: none;
       }
       #kingdom-devtools-root * {
         box-sizing: border-box;
       }
       .kdt-panel {
-        width: 248px;
+        width: 236px;
         background: rgba(17, 19, 26, 0.94);
         border: 2px solid #5c677d;
         border-radius: 6px;
@@ -125,17 +127,22 @@ export class DevTools {
         color: #8d99ae;
         margin-top: 2px;
       }
-      .kdt-grid {
+      .kdt-grid-2 {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 5px;
+      }
+      .kdt-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
       }
       .kdt-btn {
         background: #252a34;
         color: #f1faee;
         border: 1px solid #495057;
         border-radius: 4px;
-        padding: 5px 6px;
+        padding: 6px 5px;
         font-family: inherit;
         font-size: 11px;
         font-weight: 700;
@@ -173,32 +180,29 @@ export class DevTools {
           <span>🛠 DEVTOOLS</span>
           <button type="button" class="kdt-toggle-btn" data-action="collapse" title="Réduire">—</button>
         </div>
-        <div class="kdt-status" id="kdt-status">En attente de partie...</div>
+        <div class="kdt-status" id="kdt-status">En attente...</div>
         <div class="kdt-body">
-          <div class="kdt-section">Ressources & Survie</div>
-          <div class="kdt-grid">
-            <button type="button" class="kdt-btn gold" data-action="add-gold">+1000 Or</button>
-            <button type="button" class="kdt-btn gold" data-action="add-crowns">+500 Couronnes</button>
-            <button type="button" class="kdt-btn" data-action="heal-all">Soigner Tout</button>
-            <button type="button" class="kdt-btn" id="kdt-god-btn" data-action="toggle-god">God Mode: OFF</button>
+          <div class="kdt-section">Ressources</div>
+          <div class="kdt-grid-2">
+            <button type="button" class="kdt-btn gold" data-action="add-gold">+100 000 Gold</button>
+            <button type="button" class="kdt-btn gold" data-action="add-crowns">+100 000 Crown</button>
           </div>
 
-          <div class="kdt-section">Vague & Combat</div>
-          <div class="kdt-grid">
-            <button type="button" class="kdt-btn" data-action="skip-time">+15s Vague</button>
-            <button type="button" class="kdt-btn" data-action="spawn-boss">Spawn Boss</button>
-            <button type="button" class="kdt-btn" data-action="kill-mobs">Tuer Mobs</button>
+          <div class="kdt-section">Vitesse</div>
+          <div class="kdt-grid-4">
+            <button type="button" class="kdt-btn active" data-speed="1">x1</button>
+            <button type="button" class="kdt-btn" data-speed="2">x2</button>
+            <button type="button" class="kdt-btn" data-speed="4">x4</button>
+            <button type="button" class="kdt-btn" data-speed="8">x8</button>
+          </div>
+
+          <div class="kdt-section">Survie & Partie</div>
+          <button type="button" class="kdt-btn" id="kdt-god-btn" data-action="toggle-god">God Mode: OFF</button>
+          <div class="kdt-grid-2">
             <button type="button" class="kdt-btn win" data-action="win-level">Win Level</button>
-          </div>
-
-          <div class="kdt-section">Niveau & Sauvegarde</div>
-          <div class="kdt-grid">
-            <button type="button" class="kdt-btn" data-action="prev-level">Niveau -1</button>
-            <button type="button" class="kdt-btn" data-action="next-level">Niveau +1</button>
             <button type="button" class="kdt-btn danger" data-action="lose-level">Lose Level</button>
-            <button type="button" class="kdt-btn danger" data-action="restart-run">Restart Run</button>
           </div>
-          <button type="button" class="kdt-btn danger" data-action="reset-save">Reset Game (Hard Reset)</button>
+          <button type="button" class="kdt-btn danger" data-action="reset-game">Reset Game</button>
         </div>
       </div>
     `;
@@ -206,19 +210,57 @@ export class DevTools {
         document.body.appendChild(this.root);
         this.statusEl = this.root.querySelector('#kdt-status');
         this.godBtn = this.root.querySelector('#kdt-god-btn');
+        this.speedBtns = Array.from(this.root.querySelectorAll('[data-speed]'));
     }
 
     _bindEvents() {
-        // Bloque la propagation vers le canvas du jeu
         ['pointerdown', 'mousedown', 'click', 'wheel', 'touchstart'].forEach((evt) => {
             this.root.addEventListener(evt, (e) => e.stopPropagation());
         });
 
         this.root.addEventListener('click', (e) => {
+            const speedBtn = e.target.closest('[data-speed]');
+            if (speedBtn) {
+                const speed = Number(speedBtn.dataset.speed) || 1;
+                this._setSpeed(speed);
+                return;
+            }
+
             const btn = e.target.closest('[data-action]');
             if (!btn) return;
             this._handleAction(btn.dataset.action);
         });
+    }
+
+    _setSpeed(speed) {
+        this.timeScale = speed;
+        this.speedBtns.forEach((btn) => {
+            btn.classList.toggle('active', Number(btn.dataset.speed) === speed);
+        });
+
+        const s = this.getSession();
+        if (s) {
+            s.timeScale = speed;
+        }
+        this._updateLoop();
+    }
+
+    _syncGodUI() {
+        this.godBtn.textContent = `God Mode: ${this.godMode ? 'ON (Invincible)' : 'OFF'}`;
+        this.godBtn.classList.toggle('active', this.godMode);
+    }
+
+    _applyStateToSession(s) {
+        if (!s) return;
+        s.timeScale = this.timeScale;
+        s.godMode = this.godMode;
+        if (this.godMode && !s.isOver) {
+            s.king.hp = s.king.maxHp;
+            s.king.hitFlash = 0;
+            s.wall.hp = s.wall.maxHp;
+            s.wall.hitFlash = 0;
+            s.wall.gateFlash = 0;
+        }
     }
 
     _handleAction(action) {
@@ -238,48 +280,26 @@ export class DevTools {
 
             case 'add-gold':
                 if (s) {
-                    s.coins += 10000;
-                    s.addFloatingText(s.king.x, s.king.y - 50, '+1000●', '#ffd166');
+                    s.coins += 100000;
+                    s.addFloatingText(s.king.x, s.king.y - 50, '+100 000●', '#ffd166');
                 }
                 break;
 
             case 'add-crowns':
                 if (meta && typeof meta.addCrowns === 'function') {
-                    meta.addCrowns(50000);
-                }
-                break;
-
-            case 'heal-all':
-                if (s) {
-                    s.king.hp = s.king.maxHp;
-                    s.wall.hp = s.wall.maxHp;
-                    s.addFloatingText(s.king.x, s.king.y - 50, 'MAX HP', '#80ed99');
+                    meta.addCrowns(100000);
+                    if (s) {
+                        s.addFloatingText(s.king.x, s.king.y - 72, '+100 000 Crown', '#fde047');
+                    }
                 }
                 break;
 
             case 'toggle-god':
                 this.godMode = !this.godMode;
-                this.godBtn.textContent = `God Mode: ${this.godMode ? 'ON' : 'OFF'}`;
-                this.godBtn.classList.toggle('active', this.godMode);
-                break;
-
-            case 'skip-time':
-                if (s && !s.isOver) {
-                    s.time = Math.min(s.levelDuration, s.time + 15);
-                }
-                break;
-
-            case 'spawn-boss':
-                if (s && !s.isOver && !s.bossSpawned) {
-                    s.time = s.levelDuration;
-                }
-                break;
-
-            case 'kill-mobs':
-                if (s && !s.isOver) {
-                    for (let i = s.enemies.length - 1; i >= 0; i--) {
-                        s._damageEnemy(s.enemies[i], 999999, true);
-                    }
+                this._syncGodUI();
+                this._applyStateToSession(s);
+                if (s && this.godMode) {
+                    s.addFloatingText(s.king.x, s.king.y - 50, 'GOD MODE ON', '#80ed99');
                 }
                 break;
 
@@ -291,32 +311,27 @@ export class DevTools {
 
             case 'lose-level':
                 if (s && !s.isOver) {
+                    this.godMode = false;
+                    s.godMode = false;
+                    this._syncGodUI();
                     s.wall.hp = 0;
                     s._finishRun('defeat_wall');
                 }
                 break;
 
-            case 'prev-level':
-                if (meta && meta.data) {
-                    meta.data.currentLevel = Math.max(1, (meta.data.currentLevel || 1) - 1);
-                    if (typeof meta.save === 'function') meta.save();
-                    this._triggerRestart(s);
+            case 'reset-game':
+                try {
+                    if (
+                        window.CrazyGames &&
+                        window.CrazyGames.SDK &&
+                        window.CrazyGames.SDK.environment !== 'disabled' &&
+                        window.CrazyGames.SDK.data
+                    ) {
+                        window.CrazyGames.SDK.data.clear();
+                    }
+                } catch (_) {
+                    // Ignore en mode hors SDK
                 }
-                break;
-
-            case 'next-level':
-                if (meta && meta.data) {
-                    meta.data.currentLevel = (meta.data.currentLevel || 1) + 1;
-                    if (typeof meta.save === 'function') meta.save();
-                    this._triggerRestart(s);
-                }
-                break;
-
-            case 'restart-run':
-                this._triggerRestart(s);
-                break;
-
-            case 'reset-save':
                 localStorage.clear();
                 window.location.reload();
                 break;
@@ -325,29 +340,17 @@ export class DevTools {
         this._updateLoop();
     }
 
-    _triggerRestart(session) {
-        if (typeof this.onRestart === 'function') {
-            this.onRestart();
-        } else if (session && typeof session.reset === 'function') {
-            session.reset();
-        }
-    }
-
     _updateLoop() {
         const s = this.getSession();
         if (!s) {
-            this.statusEl.textContent = 'Menu / Hors partie';
+            this.statusEl.innerHTML = `<span>Menu</span><span>x${this.timeScale}</span>`;
             return;
         }
 
-        if (this.godMode && !s.isOver) {
-            s.king.hp = s.king.maxHp;
-            s.wall.hp = s.wall.maxHp;
-        }
+        this._applyStateToSession(s);
 
         if (!this.isCollapsed) {
-            const rem = Math.max(0, Math.ceil(s.levelDuration - s.time));
-            this.statusEl.innerHTML = `<span>Lvl ${s.level} • ${s.bossSpawned ? 'BOSS' : rem + 's'}</span><span>Mobs: ${s.enemies.length}</span>`;
+            this.statusEl.innerHTML = `<span>Lvl ${s.level} • Mobs: ${s.enemies.length}</span><span>x${this.timeScale}</span>`;
         }
     }
 

@@ -13,7 +13,7 @@ export class KingController {
             maxHp: stats.kingMaxHp,
             villageRegen: stats.kingVillageRegen,
             damage: stats.kingDamage,
-            attackRange: stats.kingAttackRange ?? 86,
+            attackRange: stats.kingAttackRange ?? 50,
             attackCooldown: stats.kingAttackCooldown ?? 0.46,
             attackTimer: 0,
             swordSwingOffset: 0,
@@ -59,7 +59,7 @@ export class KingController {
 
             for (const enemy of enemies) {
                 if (
-                    this._getPerspectiveDist(king.x, king.y, enemy.x, enemy.y) <= 115 &&
+                    this._getPerspectiveDist(king.x, king.y, enemy.x, enemy.y) <= 72 &&
                     hasLineOfSightAcrossWall(king.x, king.y, enemy.x, enemy.y, wall)
                 ) {
                     session._damageEnemy(enemy, king.damage * 1.35, true);
