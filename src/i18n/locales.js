@@ -91,7 +91,7 @@ const DICTIONARY = {
         upg_wallThorns_name: 'Wall Spikes',
         upg_wallThorns_desc: '+15% melee damage reflected',
         upg_plotSlots_name: 'Village Expansion',
-        upg_plotSlots_desc: 'Unlock +1 building plot (up to 16)',
+        upg_plotSlots_desc: 'Unlock +1 building plot',
         upg_maxBuildingLvl_name: 'Master Architect',
         upg_maxBuildingLvl_desc: '+1 max unit spawn per building',
         upg_startingCoins_name: 'Royal Treasury',
