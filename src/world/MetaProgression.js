@@ -249,7 +249,7 @@ export class MetaProgression {
             kingMaxHp: Math.round((130 + u.kingHp * 26) * Math.pow(1.045, u.kingHp)),
             kingVillageRegen: Math.round((10 + u.kingHp * 2.5) * Math.pow(1.04, u.kingHp)),
             kingSpeed: 185,
-            kingAttackRange: 50,
+            kingAttackRange: 58,
             kingAttackCooldown: 0.46,
             kingMagnetRadius: 135,
 

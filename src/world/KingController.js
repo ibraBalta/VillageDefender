@@ -13,7 +13,7 @@ export class KingController {
             maxHp: stats.kingMaxHp,
             villageRegen: stats.kingVillageRegen,
             damage: stats.kingDamage,
-            attackRange: stats.kingAttackRange ?? 50,
+            attackRange: stats.kingAttackRange ?? 58,
             attackCooldown: stats.kingAttackCooldown ?? 0.46,
             attackTimer: 0,
             swordSwingOffset: 0,
