@@ -34,7 +34,7 @@ export const PALETTE = {
 };
 
 export function getSpriteScale(name) {
-    if (name.startsWith('boss_')) return 2.5;
+    if (name.startsWith('boss_') || name.startsWith('eclipse_general_')) return 2.5;
     if (
         name.startsWith('bld_') ||
         name === 'tree_pine' ||

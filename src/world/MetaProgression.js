@@ -6,10 +6,13 @@ const SAVE_KEY = 'bastion25d_meta_v2';
 // Niveau à terminer pour débloquer chaque branche (0 = disponible dès le départ)
 export const BRANCH_UNLOCK_LEVELS = {
     barracks: 0,
-    mason: 0,
     archery: 1,
     citadel: 2,
-    stable: 3,
+    powder: 3,
+    stable: 5,   // Tier 2 niv. 6 (miroir dark_lancer)
+    grave: 6,    // Tier 2 niv. 7 (miroir necromancer)
+    foundry: 7,  // Tier 2 niv. 8 (miroir pyromancer)
+    forge: 8,    // Tier 2 niv. 9 (miroir obsidian_golem)
     king: 0,
     wall: 0,
     kingdom: 0
@@ -27,12 +30,25 @@ export const UPGRADE_DEFS = [
     { id: 'citadelPower', branch: 'citadel', maxLevel: 25, baseCost: 14, costMult: 1.22 },
     { id: 'citadelSize', branch: 'citadel', maxLevel: 12, baseCost: 16, costMult: 1.26 },
 
-    // Onglet Soldats : Cavalier (débloqué après level 3)
+    // Onglet Soldats : Kamikaze (débloqué après level 3, miroir du saboteur)
+    { id: 'powderPower', branch: 'powder', maxLevel: 25, baseCost: 13, costMult: 1.22 },
+    { id: 'powderRadius', branch: 'powder', maxLevel: 15, baseCost: 14, costMult: 1.24 },
+
+    // Onglet Soldats : Cavalier (Tier 2 / débloqué après level 5)
     { id: 'stablePower', branch: 'stable', maxLevel: 25, baseCost: 13, costMult: 1.22 },
     { id: 'stableSpeed', branch: 'stable', maxLevel: 15, baseCost: 14, costMult: 1.24 },
 
-    // Onglet Soldats : Ouvrier (disponible dès le début)
-    { id: 'masonEfficiency', branch: 'mason', maxLevel: 25, baseCost: 11, costMult: 1.21 },
+    // Onglet Soldats : Invocateur (Tier 2 / débloqué après level 6)
+    { id: 'gravePower', branch: 'grave', maxLevel: 25, baseCost: 15, costMult: 1.22 },
+    { id: 'graveCooldown', branch: 'grave', maxLevel: 15, baseCost: 16, costMult: 1.25 },
+
+    // Onglet Soldats : Mortier / Pyromancien (Tier 2 / débloqué après level 7)
+    { id: 'foundryPower', branch: 'foundry', maxLevel: 25, baseCost: 16, costMult: 1.22 },
+    { id: 'foundryRadius', branch: 'foundry', maxLevel: 15, baseCost: 16, costMult: 1.25 },
+
+    // Onglet Soldats : Golem Diviseur (Tier 2 / débloqué après level 8)
+    { id: 'forgePower', branch: 'forge', maxLevel: 25, baseCost: 18, costMult: 1.23 },
+    { id: 'forgeMini', branch: 'forge', maxLevel: 15, baseCost: 18, costMult: 1.26 },
 
     // Onglet Royale : Le Roi
     { id: 'kingDamage', branch: 'king', maxLevel: 25, baseCost: 10, costMult: 1.20 },
@@ -67,7 +83,14 @@ export class MetaProgression {
                 stableSpeed: 0,
                 citadelPower: 0,
                 citadelSize: 0,
-                masonEfficiency: 0,
+                powderPower: 0,
+                powderRadius: 0,
+                gravePower: 0,
+                graveCooldown: 0,
+                foundryPower: 0,
+                foundryRadius: 0,
+                forgePower: 0,
+                forgeMini: 0,
                 kingDamage: 0,
                 kingHp: 0,
                 wallHp: 0,
@@ -273,11 +296,17 @@ export class MetaProgression {
             archerCooldown: 1.80,
             archerRange: 300 + u.archeryRange * 20,
 
-            // Cavalier (vitesse alignée sur Saboteur : 110 base, +30 max)
-            cavalryDamage: Math.round((22 + u.stablePower * 6.5) * Math.pow(1.045, u.stablePower)),
-            cavalryHp: Math.round((125 + u.stablePower * 34) * Math.pow(1.045, u.stablePower)),
-            cavalrySpeed: 110 + u.stableSpeed * 2,
-            cavalryCooldown: 0.82,
+            // Kamikaze (miroir du Saboteur ennemi : 110 vitesse, explosion de zone)
+            kamikazeDamage: Math.round((46 + u.powderPower * 12) * Math.pow(1.045, u.powderPower)),
+            kamikazeHp: Math.round((42 + u.powderPower * 12) * Math.pow(1.04, u.powderPower)),
+            kamikazeSpeed: 110,
+            kamikazeRadius: 75 + u.powderRadius * 4,
+
+            // Cavalier (réservé Tier 2 : attaque par dash avec dégâts sur la traînée)
+            cavalryDamage: Math.round((28 + u.stablePower * 7.5) * Math.pow(1.045, u.stablePower)),
+            cavalryHp: Math.round((130 + u.stablePower * 34) * Math.pow(1.045, u.stablePower)),
+            cavalrySpeed: 115 + u.stableSpeed * 2,
+            cavalryCooldown: 1.35,
 
             // Tank (vitesse alignée sur Brute : 44)
             tankHp: Math.round((340 + u.citadelPower * 85) * Math.pow(1.045, u.citadelPower)),
@@ -288,10 +317,30 @@ export class MetaProgression {
             tankCleaveRadius: Math.round(68 * (1 + u.citadelSize * 0.08)),
             tankRadius: Math.round(16 * (1 + u.citadelSize * 0.05)),
 
-            // Ouvrier (réparation de la muraille)
-            builderRepair: Math.round((16 + u.masonEfficiency * 6) * Math.pow(1.045, u.masonEfficiency)),
-            builderCooldown: Math.max(0.55, 1.55 * Math.pow(0.94, u.masonEfficiency)),
-            builderSpeed: 135 + u.masonEfficiency * 5
+            // Invocateur (miroir du Necromancer : tir + invocations, avance continue)
+            summonerHp: Math.round((115 + u.gravePower * 28) * Math.pow(1.04, u.gravePower)),
+            summonerDamage: Math.round((18 + u.gravePower * 5) * Math.pow(1.045, u.gravePower)),
+            summonerSpeed: 26,
+            summonerRange: 270,
+            summonerCooldown: 1.85,
+            summonerSummonCooldown: Math.max(2.6, 5.2 * Math.pow(0.95, u.graveCooldown)),
+            minionHp: Math.round((48 + u.gravePower * 14) * Math.pow(1.04, u.gravePower)),
+            minionDamage: Math.round((12 + u.gravePower * 3.5) * Math.pow(1.045, u.gravePower)),
+
+            // Mortier / Pyromancien (miroir du Pyromancer : AoE télégraphié, avance continue)
+            mortarHp: Math.round((105 + u.foundryPower * 26) * Math.pow(1.04, u.foundryPower)),
+            mortarDamage: Math.round((36 + u.foundryPower * 10) * Math.pow(1.045, u.foundryPower)),
+            mortarSpeed: 24,
+            mortarRange: 290,
+            mortarCooldown: 2.5,
+            mortarRadius: 58 + u.foundryRadius * 4,
+
+            // Golem Diviseur (miroir de l'Obsidian Golem : se scinde en 2 mini-golems)
+            golemHp: Math.round((480 + u.forgePower * 115) * Math.pow(1.045, u.forgePower)),
+            golemDamage: Math.round((34 + u.forgePower * 8) * Math.pow(1.045, u.forgePower)),
+            golemSpeed: 40,
+            golemCooldown: 1.25,
+            golemMiniMult: Number((0.45 + u.forgeMini * 0.03).toFixed(2))
         };
     }
 }

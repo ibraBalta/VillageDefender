@@ -22,6 +22,11 @@ const UI_PALETTE = {
     m: '#4ade80',
     v: '#14532d',
     r: '#f43f5e',
+    o: '#fb923c',
+    O: '#c2410c',
+    p: '#c084fc',
+    P: '#581c87',
+    c: '#67e8f9',
     a: '#94a3b8'
 };
 
@@ -208,36 +213,111 @@ const UI_SPRITES = {
         '..........................',
         '..........................'
     ],
-    builder: [
-        '.......kkkkk............',
-        '.....kkgggggkk..........',
-        '....kgwwwwggggk.........',
-        '...kGgggggggggGk........',
-        '....kUfffffffUk.........',
-        '....kfkFFkkFFfk.........',
-        '.....kfffffffk..........',
-        '...kktttttttttkk........',
-        '..kttTtGggggGtTtk.......',
-        '.kttTtTTggggTTtTffk.....',
-        '.kttTtTTTTTTTTtTffk.....',
-        '.kttTttttttttttTkk.kkkk.',
-        '..kUttttttttttUk..ksssk.',
-        '...kUtTgggggTtUk..kwwsk.',
-        '....kuDDDDDDDuk...kddsk.',
-        '...kDDDk...kUUUk..ktk...',
-        '..kDDDk.....kUUUk.kkk...',
-        '..kTTk.......kTTk.......',
-        '..kttk.......kttk.......',
-        '.kUUUk.......kUUUk......',
-        '.kkkkk.......kkkkk......',
-        '........................',
-        '........................'
+    kamikaze: [
+        '................kggk..',
+        '......kkkkk....kwoowk.',
+        '....kkBBBBbkk...kTTk..',
+        '...kBBbggggbBk.kTTTTk.',
+        '...kBBBBBBBBBk.kOoorTk',
+        '....kufffffuk..kTOorTk',
+        '....kfkFFkFfk..kTTTTk.',
+        '...kkBBBBBBkk...kDDk..',
+        '..kssBBggBBfFkkkTTTTk.',
+        '..kwwBBggBBffffkkDDk..',
+        '..kssBBBBBBffkk..kk...',
+        '...kUttttttUkk........',
+        '...kUtTggTtUk.........',
+        '...kBBuuuuBBk.........',
+        '..kDDk....kDDk........',
+        '..kddk....kddk........',
+        '.kTTk......kTTk.......',
+        '.kttk......kttk.......',
+        'kUUUk......kUUUk......',
+        'kkkkk......kkkkk......',
+        '......................',
+        '......................'
+    ],
+    summoner: [
+        '.......kkkkk...kppk...',
+        '.....kkPPPPbkk.kwwk...',
+        '....kPPbbgbbPPkkppk...',
+        '...kPPBBBBBBPPk.kTk...',
+        '....kufffffuk...kTk...',
+        '....kfckFFkcfk..kTk...',
+        '.....kuffffuk..kTTk...',
+        '...kkBBBBBBBBkkkTk....',
+        '..kssBBpggpBBfffTk....',
+        '..kwwBBpggpBBffkk.....',
+        '..kssBBBBBBBBkk.......',
+        '...kPPBBBBBBPPk.......',
+        '...kPPbggggbPPk.......',
+        '..kPPBBBBBBBBPPk......',
+        '..kPPBppppppBPPk......',
+        '..kPPBBBBBBBBPPk......',
+        '..kPPk..k..kPPk.......',
+        '..kDDk......kDDk......',
+        '.kUUUk......kUUUk.....',
+        '.kkkkk......kkkkk.....',
+        '......................',
+        '......................'
+    ],
+    mortar: [
+        '.......kkkkk..........',
+        '.....kkDDDDDkk...kggk.',
+        '....kDDgggggDDk.kwoowk',
+        '...kDDdsssssdDDkkOoorK'.replace('K', 'k'),
+        '....kufffffuk...kOook.',
+        '....kfkFFkFfk...kDDDk.',
+        '.....kuffffuk..kDDDDk.',
+        '...kkBBBBBBBBkkDDDDDk.',
+        '..kssBBoggoBBffDDgDDk.',
+        '..kwwBBoggoBBffDDDDk..',
+        '..kssBBBBBBBBkkkDDk...',
+        '...kUttttttUkk..kk....',
+        '...kUtTggTtUk.........',
+        '...kBBBBBBBBk.........',
+        '..kDDk....kDDk........',
+        '..kddk....kddk........',
+        '.kTTk......kTTk.......',
+        '.kttk......kttk.......',
+        'kUUUk......kUUUk......',
+        'kkkkk......kkkkk......',
+        '......................',
+        '......................'
+    ],
+    golem: [
+        '.......kkkkkkkkkkkk.......',
+        '.....kkddddddddddddkk.....',
+        '....kddssssssssssssddk....',
+        '...kddsDDbggggbDDssddk....',
+        '...kddsDDbccccbDDssddk....',
+        '...kddssssssssssssddk.....',
+        '..kkDDDDDDDDDDDDDDDDkk....',
+        '.kssDDddssssssssddDDssk...',
+        'kwwsDDdsBBBBBBBBsdDDswwk..',
+        'ksssDDdsBBbccbBBsdDDsssk..',
+        'kdddDDdsBBbccbBBsdDDdddk..',
+        'kdddDDdsBBBBBBBBsdDDdddk..',
+        'kDDDkDDdssssssssdDDkDDDk..',
+        'kDDDkDDDDDDDDDDDDDDkDDDk..',
+        '.kkk.kdddDDggDDdddk.kkk...',
+        '.....kddDDggggDDddk.......',
+        '.....kDDDDDDDDDDDDk.......',
+        '....kDDDDk....kDDDDk......',
+        '....kssddk....kssddk......',
+        '...kDDDDDk....kDDDDDk.....',
+        '...kDDddDk....kDDddDk.....',
+        '...kuDDDuk....kuDDDuk.....',
+        '...kkkkkkk....kkkkkkk.....',
+        '..........................',
+        '..........................',
+        '..........................'
     ]
 };
 
 const TAB_CONFIG = {
     soldiers: {
-        branches: ['barracks', 'archery', 'citadel', 'stable', 'mason']
+        branches: ['barracks', 'archery', 'citadel', 'powder', 'stable', 'grave', 'foundry', 'forge']
     },
     royal: {
         branches: ['king', 'wall', 'kingdom']
@@ -342,9 +422,12 @@ export class OverlayUI {
         const keyMap = {
             barracks: 'branchBarracks',
             archery: 'branchArchery',
+            powder: 'branchPowder',
             stable: 'branchStable',
+            grave: 'branchGrave',
+            foundry: 'branchFoundry',
+            forge: 'branchForge',
             citadel: 'branchCitadel',
-            mason: 'branchMason',
             king: 'branchKing',
             wall: 'branchWall',
             kingdom: 'branchKingdom'
@@ -383,9 +466,12 @@ export class OverlayUI {
             kingdom: 'crown',
             barracks: 'swordsman',
             archery: 'archer',
+            powder: 'kamikaze',
             stable: 'cavalry',
-            citadel: 'tank',
-            mason: 'builder'
+            grave: 'summoner',
+            foundry: 'mortar',
+            forge: 'golem',
+            citadel: 'tank'
         };
         return map[branchId] || 'crown';
     }
@@ -393,10 +479,13 @@ export class OverlayUI {
     _getUpgradeSpriteKey(item) {
         const id = (item.id || '').toLowerCase();
         if (id.includes('citadel')) return 'tank';
+        if (id.includes('powder')) return 'kamikaze';
         if (id.includes('stable')) return 'cavalry';
+        if (id.includes('grave')) return 'summoner';
+        if (id.includes('foundry')) return 'mortar';
+        if (id.includes('forge')) return 'golem';
         if (id.includes('archery')) return 'archer';
         if (id.includes('barracks')) return 'swordsman';
-        if (id.includes('mason')) return 'builder';
         if (id.includes('wall')) return 'wall';
         if (id.includes('king')) return 'king';
         if (id.includes('building')) return 'citadel';

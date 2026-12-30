@@ -813,3 +813,198 @@ export const MONSTER_SPRITES = {
         '..............................'
     ]
 };
+
+function _shiftEnemyFrame(grid, dy = 0, dx = 0) {
+    const h = grid.length;
+    const w = grid[0].length;
+    const empty = '.'.repeat(w);
+    const out = [];
+    for (let y = 0; y < h; y++) {
+        const sy = y - dy;
+        if (sy < 0 || sy >= h) {
+            out.push(empty);
+        } else {
+            const row = grid[sy];
+            if (dx > 0) out.push('.'.repeat(dx) + row.slice(0, w - dx));
+            else if (dx < 0) out.push(row.slice(-dx) + '.'.repeat(-dx));
+            else out.push(row);
+        }
+    }
+    return out;
+}
+
+const _DARK_LANCER_BASE = [
+    '..................kkkk..........',
+    '................kkgrrkk.........',
+    '.....kk........kssssrrrk........',
+    '....kwwk.......kddsswsrkk.......',
+    '...kwsk........kddggrsskk.......',
+    '..kwskkkk......kddfffuk.........',
+    '..kskRraakk...kkRRRRRRkk........',
+    '..kwrgssskkkkdRRrgggRrssk.......',
+    '..kfftwsskfffRRRRRRRRRsdk.......',
+    '...kttsssgtttRRRRRRRRsskkk......',
+    '....kttssgttggDDDRRRRDDDDkk.....',
+    '.....kDggDDttDDDDggggDDDDDDkk...',
+    '....kDDDDDDDttDDRRRRRRDDDDDDTk..',
+    '...kDDDDDDDDDDDDRRggRRDDDDDDTTk.',
+    '...kDDDDDDDDDDDDRRggRRDDDDDDDTk.',
+    '...kDDDDDDDDDDDDRRRRRRDDDDDD.Tk.',
+    '....kDDDDDDDDDDDggggggDDDDk...k.',
+    '.....kDDDDDDDDDDDDDDDDDDDk......',
+    '....kDDk..kDDkkDDk..kDDk........',
+    '...kDDk..kDDk..kDDk..kDDk.......',
+    '..kssK..kDDk...kssK..kDDk.......'.replace(/K/g, 'k'),
+    '..kDDk..kDDk...kDDk..kDDk.......',
+    '.kDDk...kUk....kDDk...kUk.......',
+    '.kUk....kk.....kUk....kk........',
+    '.kk.............kk..............',
+    '................................'
+];
+
+const _NECROMANCER_BASE = [
+    '..kppk...kkkkk........',
+    '..kwwk.kkPPPPPkk......',
+    '..kppkkPPpwwwpPPk.....',
+    '...kTk.kPPpppPPk......',
+    '...kTk.kPPkckPPk......',
+    '...kTk.kPPUUUUPk......',
+    '..kTTk.kkPPPPPPkk.....',
+    '...kTkkkPPrggPPssk....',
+    '...kTfffPPrggPPwwk....',
+    '....kkffPPPPPPPssk....',
+    '......kPPggggPPk......',
+    '.....kPPPPPPPPPPk.....',
+    '.....kPPpggggpPPk.....',
+    '....kPPPPPPPPPPPPk....',
+    '....kPPpPPppPPpPPk....',
+    '....kPPPPPPPPPPPPk....',
+    '.....kPPk.kk.kPPk.....',
+    '.....kDDk....kDDk.....',
+    '....kUUUk....kUUUk....',
+    '....kkkkk....kkkkk....',
+    '......................',
+    '......................'
+];
+
+const _PYROMANCER_BASE = [
+    '.........kkkkk........',
+    '.kggk..kkRRRRRkk......',
+    'kwoowkkRRooooORRk.....',
+    'kOorrk.kRggkggRRk.....',
+    '.kOook.kRRooorRRk.....',
+    '.kDDDk..kUUUUUUk......',
+    '..kDDkkkRRRRRRRRkk....',
+    '...kDffRRoggoRRrrk....',
+    '...kfffRRoggoRRrrk....',
+    '....kkkRRRRRRRRrk.....',
+    '......kRggRRggRk......',
+    '.....kRRRRRRRRRRk.....',
+    '.....kROOggggOORk.....',
+    '....kRRRRRRRRRRRRk....',
+    '....kROoOOggOOoORk....',
+    '....kRRRRRRRRRRRRk....',
+    '.....kRRk.kk.kRRk.....',
+    '.....kDDk....kDDk.....',
+    '....kUUUk....kUUUk....',
+    '....kkkkk....kkkkk....',
+    '......................',
+    '......................'
+];
+
+const _OBSIDIAN_GOLEM_BASE = [
+    '.......kkkkkkkkkkkk.......',
+    '.....kkDDDDDDDDDDDDkk.....',
+    '....kDDuuuuuuuuuuuuDDk....',
+    '...kDDuDDpggggpDDuuDDk....',
+    '...kDDuDDpwwwwpDDuuDDk....',
+    '...kDDuuuuuuuuuuuuDDk.....',
+    '..kkPPPPPPPPPPPPPPPPkk....',
+    '.kDDPPuuddddddddduPPDDk...',
+    'kppdPPudPPPPPPPPduPPdppk..',
+    'kdddPPudPPpggpPPduPPdddk..',
+    'kDDDPPudPPpggpPPduPPDDDk..',
+    'kDDDPPudPPPPPPPPduPPDDDk..',
+    'kDDDkDDudddddddduDDkDDDk..',
+    'kDDDkDDDDDDDDDDDDDDkDDDk..',
+    '.kkk.kDDDDDppDDDDDk.kkk...',
+    '.....kDDppPggPppDDk.......',
+    '.....kDDDDDDDDDDDDk.......',
+    '....kDDDDk....kDDDDk......',
+    '....kppDDk....kppDDk......',
+    '...kDDDDDk....kDDDDDk.....',
+    '...kDDuuDk....kDDuuDk.....',
+    '...kuDDDuk....kuDDDuk.....',
+    '...kkkkkkk....kkkkkkk.....',
+    '..........................',
+    '..........................',
+    '..........................'
+];
+
+const _MINION_SKELETON_BASE = [
+    '......kkkkk.......',
+    '.....kaaaaak......',
+    '..kkkaakakak......',
+    '.kwwkaAAAAAAk.....',
+    '.kwsk.kAAAAk......',
+    '.ksskkkAAaAkk.....',
+    '..kggkAaAaAAsk....',
+    '..kffk.kAAAAk.....',
+    '..kkkk.kaAAak.....',
+    '.......kAk.kAk....',
+    '......kAAk.kAAk...',
+    '......kaak.kaak...',
+    '......kDDk.kDDk...',
+    '......kkkk.kkkk...',
+    '..................',
+    '..................',
+    '..................',
+    '..................'
+];
+
+const _ECLIPSE_GENERAL_BASE = [
+    '.................kk..kk...........',
+    '................kggkkggk..........',
+    '...............kgGggggGgk.........',
+    '....kkk........kPPPPPPPPk.........',
+    '..kkwwrk......kPPpwwpPPpPk........',
+    '.kwwrrrk......kPPpggpPPpPk........',
+    'kwrpPPk..kkkkkkPPPPPPPPPPkk.......',
+    'krpPPkkkPPrggPPpPPggPPpPrrk.......',
+    '.kPPPkffPPrggPPPPggggPPPrrrk......',
+    '..kPPkkkPPPPPPPpPPPPPPpPrrk.......',
+    '...kggkkPPPPPPPPPggggPPkkk........',
+    '....kPPkPPPPPPPPPPPPPPPPPPkkk.....',
+    '...kPPPPPPPPPggggPPPPPPPPPPPPkk...',
+    '..kPPpPPPPPPPRRRRPPPPPPPPPPpPPPk..',
+    '.kPPPPPPPPPPPRggRPPPPPPPPPPPPPPPk.',
+    '.kPPDDDDDDDDPRggRDDDDDDDDPPPPPppk.',
+    '.kPDDDDDDDDDPRRRRDDDDDDDDDPPPpwwk.',
+    '.kPDDDDDDpggpPPPPpggpDDDDDPPPppk..',
+    '..kDDDDDDDDDDDDDDDDDDDDDDDPPPk....',
+    '...kDDDDk..kDDkkDDk..kDDk..kk.....',
+    '..kDDDk...kDDk..kDDk..kDDk........',
+    '..kppk...kDDk...kppk..kDDk........',
+    '.kDDDk...kDDk...kDDk..kDDk........',
+    '.kUUk....kUUk...kUUk..kUUk........',
+    '.kkkk....kkkk...kkkk..kkkk........',
+    '..................................',
+    '..................................',
+    '..................................'
+];
+
+function _registerEnemySet(prefix, base) {
+    MONSTER_SPRITES[`${prefix}_0`] = base;
+    MONSTER_SPRITES[`${prefix}_1`] = _shiftEnemyFrame(base, -1, 0);
+    MONSTER_SPRITES[`${prefix}_2`] = _shiftEnemyFrame(base, 0, -1);
+    MONSTER_SPRITES[`${prefix}_3`] = _shiftEnemyFrame(base, -1, -1);
+    MONSTER_SPRITES[`${prefix}_attack_0`] = _shiftEnemyFrame(base, 0, 1);
+    MONSTER_SPRITES[`${prefix}_attack_1`] = _shiftEnemyFrame(base, 0, -2);
+}
+
+_registerEnemySet('dark_lancer', _DARK_LANCER_BASE);
+_registerEnemySet('necromancer', _NECROMANCER_BASE);
+_registerEnemySet('pyromancer', _PYROMANCER_BASE);
+_registerEnemySet('obsidian_golem', _OBSIDIAN_GOLEM_BASE);
+_registerEnemySet('minion_skeleton', _MINION_SKELETON_BASE);
+_registerEnemySet('eclipse_general', _ECLIPSE_GENERAL_BASE);

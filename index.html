@@ -286,7 +286,7 @@
       justify-content: center;
     }
 
-    /* Grille symétrique 6 colonnes : 3 cartes en haut, 2 cartes centrées en bas */
+    /* Grille symétrique 6 colonnes pour Royal (3 cartes) et 4 colonnes pour Soldats (8 cartes en 2x4) */
     .cards-grid {
       width: 100%;
       max-width: 1220px;
@@ -301,12 +301,13 @@
       grid-column: span 2;
     }
 
-    .cards-grid.soldiers-grid > .unit-frame:nth-child(4) {
-      grid-column: 2 / span 2;
+    .cards-grid.soldiers-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
     }
 
-    .cards-grid.soldiers-grid > .unit-frame:nth-child(5) {
-      grid-column: 4 / span 2;
+    .cards-grid.soldiers-grid > .unit-frame {
+      grid-column: span 1;
     }
 
     @media (max-width: 900px) {
@@ -314,12 +315,12 @@
         justify-content: flex-start;
         padding: 10px 12px;
       }
-      .cards-grid {
+      .cards-grid,
+      .cards-grid.soldiers-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .cards-grid > .unit-frame,
-      .cards-grid.soldiers-grid > .unit-frame:nth-child(4),
-      .cards-grid.soldiers-grid > .unit-frame:nth-child(5) {
+      .cards-grid.soldiers-grid > .unit-frame {
         grid-column: span 1;
       }
     }

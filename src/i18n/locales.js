@@ -21,9 +21,12 @@ const DICTIONARY = {
         // Buildings
         bld_barracks: 'Swordsman',
         bld_archery: 'Archery Range',
+        bld_powder: 'Powder Workshop',
         bld_stable: 'Cavalry Stable',
+        bld_grave: 'Soul Crypt',
+        bld_foundry: 'Pyro Foundry',
+        bld_forge: 'Golem Forge',
         bld_citadel: 'Heavy Bastion',
-        bld_mason: 'Mason Guild',
 
         // End of run
         victoryTitle: 'LEVEL CLEARED!',
@@ -52,9 +55,12 @@ const DICTIONARY = {
         // Upgrade branches
         branchBarracks: 'Swordsman',
         branchArchery: 'Archer',
+        branchPowder: 'Kamikaze',
         branchStable: 'Cavalry',
+        branchGrave: 'Summoner',
+        branchFoundry: 'Pyromancer',
+        branchForge: 'Golem',
         branchCitadel: 'Tank (AoE)',
-        branchMason: 'Builder',
         branchKing: 'The King',
         branchWall: 'The Wall',
         branchKingdom: 'The Kingdom',
@@ -68,18 +74,35 @@ const DICTIONARY = {
         upg_archeryRange_name: 'Longbow Sight',
         upg_archeryRange_desc: '+24 Attack Range',
 
+        upg_powderPower_name: 'Volatile Powder',
+        upg_powderPower_desc: '+12 Explosion Damage & +12 HP',
+        upg_powderRadius_name: 'Wide Blast',
+        upg_powderRadius_desc: '+4 Explosion Radius',
+
         upg_stablePower_name: 'War Lance & Barding',
-        upg_stablePower_desc: '+12 Damage & +45 HP',
+        upg_stablePower_desc: '+8 Dash Damage & +34 HP',
         upg_stableSpeed_name: 'Swift Chargers',
-        upg_stableSpeed_desc: '+18 Move Speed',
+        upg_stableSpeed_desc: '+2 Move & Dash Speed',
+
+        upg_gravePower_name: 'Soul Conduit',
+        upg_gravePower_desc: '+5 Bolt Damage, +28 HP & Stronger Minions',
+        upg_graveCooldown_name: 'Rite of Haste',
+        upg_graveCooldown_desc: '-5% Summon Cooldown',
+
+        upg_foundryPower_name: 'Hellfire Shells',
+        upg_foundryPower_desc: '+10 AoE Damage & +26 HP',
+        upg_foundryRadius_name: 'Blast Furnace',
+        upg_foundryRadius_desc: '+4 Fire AoE Radius',
+
+        upg_forgePower_name: 'Runic Core',
+        upg_forgePower_desc: '+8 Damage & +115 HP',
+        upg_forgeMini_name: 'Split Shards',
+        upg_forgeMini_desc: '+3% Mini-Golem HP & Damage',
 
         upg_citadelPower_name: 'Colossus Might',
         upg_citadelPower_desc: '+6 AoE Damage & +115 HP',
         upg_citadelSize_name: 'Titan Growth',
         upg_citadelSize_desc: '+8% Unit Size & +10% AoE Radius',
-
-        upg_masonEfficiency_name: 'Master Builders',
-        upg_masonEfficiency_desc: '+9% Repair Speed & +10 Wall HP / strike',
 
         // Royal upgrades
         upg_kingDamage_name: 'Royal Blade',

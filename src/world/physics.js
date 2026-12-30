@@ -58,8 +58,9 @@ export function hasLineOfSightAcrossWall(x1, y1, x2, y2, wall) {
 }
 
 function getEntityMass(entity) {
-    if (entity.type === 'boss') return 12;
-    if (entity.type === 'brute') return 2.5;
+    if (entity.isBoss || entity.type === 'boss' || entity.type === 'eclipse_general') return 12;
+    if (entity.type === 'brute' || (entity.type === 'obsidian_golem' && !entity.isMini)) return 2.5;
+    if (entity.isMini) return 0.8;
     return 1;
 }
 

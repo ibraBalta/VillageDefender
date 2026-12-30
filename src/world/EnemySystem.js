@@ -151,6 +151,7 @@ export class EnemySystem {
 
         const enemy = {
             type: template.type,
+            archetype: template.archetype || undefined,
             x: spawnX,
             y: spawnY,
             radius: template.radius,
@@ -166,14 +167,35 @@ export class EnemySystem {
             facingX: -1,
             coinDrop: template.coinDrop,
             crownValue: template.crownValue,
-            hitFlash: 0
+            hitFlash: 0,
+            glowType: template.glowType || null,
+            glowScale: template.glowScale || 0.75
         };
 
         if (template.attackRange !== undefined) {
             enemy.attackRange = template.attackRange;
         }
+        if (template.explosionRadius !== undefined) {
+            enemy.explosionRadius = template.explosionRadius;
+        }
         if (template.type === 'saboteur') {
             enemy.primingTimer = 0;
+        }
+        if (template.type === 'dark_lancer') {
+            enemy.dashSpeed = Math.max(440, enemy.speed * 4.0);
+            enemy.dashDuration = template.dashDuration ?? 0.22;
+            enemy.dashTriggerRange = template.dashTriggerRange ?? 145;
+            enemy.dashHitRadius = template.dashHitRadius ?? 28;
+            enemy.dashTimer = 0;
+            enemy.dashDirX = -1;
+            enemy.dashDirY = 0;
+            enemy.hitTargetsThisDash = new Set();
+            enemy.dashGhosts = [];
+        }
+        if (template.type === 'necromancer') {
+            enemy.summonCooldown = template.summonCooldown ?? 5.5;
+            enemy.summonTimer = 2.2;
+            enemy.summonCount = template.summonCount ?? 2;
         }
 
         session.enemies.push(enemy);
@@ -189,6 +211,7 @@ export class EnemySystem {
 
         const boss = {
             type: bossCfg.type,
+            isBoss: true,
             x: 1240,
             y: 380,
             radius: bossCfg.radius,
@@ -206,6 +229,25 @@ export class EnemySystem {
             slamCooldown: bossCfg.slamCooldown ?? 3.8,
             slamRadius: bossCfg.slamRadius ?? 105,
             slamDamageMult: bossCfg.slamDamageMult ?? 1.4,
+            // Champs pour eclipse_general (double dash + traînée de flammes pourpres + invocation)
+            dashCooldown: bossCfg.dashCooldown ?? 4.0,
+            dashCycleTimer: 2.2,
+            dashSpeed: bossCfg.dashSpeed ?? 540,
+            dashDuration: bossCfg.dashDuration ?? 0.28,
+            dashHitRadius: bossCfg.dashHitRadius ?? 42,
+            dashTimer: 0,
+            dashGapTimer: 0,
+            dashesRemaining: 0,
+            dashDirX: -1,
+            dashDirY: 0,
+            hitTargetsThisDash: new Set(),
+            dashGhosts: [],
+            trailSpawnTimer: 0,
+            trailRadius: bossCfg.trailRadius ?? 34,
+            trailDuration: bossCfg.trailDuration ?? 3.6,
+            trailDps: Math.round(bossCfg.baseDamage * scale * (bossCfg.trailDpsMult ?? 0.45)),
+            summonCount: bossCfg.summonCount ?? 2,
+            summonedReinforcements: false,
             facingX: -1,
             coinDrop: bossCfg.coinDrop,
             crownValue: 0,
@@ -214,6 +256,66 @@ export class EnemySystem {
 
         session.bossRef = boss;
         session.enemies.push(boss);
+    }
+
+    static _distPointToSegment(px, py, x1, y1, x2, y2) {
+        const vx = x2 - x1;
+        const vy = y2 - y1;
+        const lenSq = vx * vx + vy * vy;
+        if (lenSq < 0.0001) return Math.hypot(px - x1, py - y1);
+        const t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / lenSq));
+        return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+    }
+
+    static _spawnSummonedSkeleton(session, x, y, levelCfg) {
+        const scale = levelCfg.enemyScale;
+        session.enemies.push({
+            type: 'minion_skeleton',
+            isSummoned: true,
+            x: Math.max(session.wall.x + session.wall.halfThickness + 16, Math.min(1255, x)),
+            y: Math.max(98, Math.min(678, y)),
+            radius: 12,
+            height: 30,
+            speed: 88,
+            hp: Math.round(24 * scale),
+            maxHp: Math.round(24 * scale),
+            damage: Math.round(7 * scale),
+            attackCooldown: 0.9,
+            attackTimer: 0.2,
+            swingTimer: 0,
+            pendingAttack: null,
+            facingX: -1,
+            coinDrop: 0,
+            crownValue: 0.1,
+            hitFlash: 0
+        });
+    }
+
+    static _spawnBossDarkLancer(session, x, y, levelCfg) {
+        const lancerTpl = (levelCfg.enemyPool || []).find((p) => p.type === 'dark_lancer') || {
+            type: 'dark_lancer',
+            archetype: 'cavalry',
+            radius: 18,
+            height: 48,
+            baseSpeed: 108,
+            speedPerLevel: 2.0,
+            maxBonusSpeed: 22,
+            baseHp: 82,
+            baseDamage: 20,
+            attackCooldown: 1.45,
+            dashTriggerRange: 145,
+            dashDuration: 0.22,
+            dashHitRadius: 28,
+            coinDrop: 4,
+            crownValue: 0.9
+        };
+        this._spawnEnemyFromTemplate(
+            session,
+            levelCfg,
+            lancerTpl,
+            Math.max(session.wall.x + session.wall.halfThickness + 24, Math.min(1250, x)),
+            Math.max(105, Math.min(665, y))
+        );
     }
 
     static _findNearestAggroTarget(session, e, wallRightFace, maxRange) {
@@ -251,33 +353,87 @@ export class EnemySystem {
             t.elapsed += dt;
             if (t.elapsed >= t.duration) {
                 audio.playExplosion();
-                renderer.triggerShake(9, 0.22);
-                session.spawnParticles(t.x, t.y, '#ff9f1c', 20);
-                session.scars.push({ x: t.x, y: t.y, radius: t.radius * 0.65, alpha: 0.6 });
+                renderer.triggerShake(t.isAlly ? 5 : 9, 0.18);
+                session.spawnParticles(t.x, t.y, t.isAlly ? '#38bdf8' : '#ff9f1c', 18);
+                session.scars.push({ x: t.x, y: t.y, radius: t.radius * 0.6, alpha: 0.55 });
 
-                if (
-                    Math.hypot(king.x - t.x, king.y - t.y) <= t.radius &&
-                    hasLineOfSightAcrossWall(t.x, t.y, king.x, king.y, wall)
-                ) {
-                    king.hp -= t.damage;
-                    king.hitFlash = 0.15;
-                    session.addFloatingText(king.x, king.y - 68, `-${t.damage}`, '#ffd166');
-                }
-                for (const s of soldiers) {
+                if (t.isAlly) {
+                    for (let j = enemies.length - 1; j >= 0; j--) {
+                        const e = enemies[j];
+                        if (e.hp <= 0) continue;
+                        if (
+                            Math.hypot(e.x - t.x, e.y - t.y) <= t.radius &&
+                            hasLineOfSightAcrossWall(t.x, t.y, e.x, e.y, wall)
+                        ) {
+                            this.damageEnemy(session, e, t.damage, false);
+                        }
+                    }
+                } else {
                     if (
-                        Math.hypot(s.x - t.x, s.y - t.y) <= t.radius &&
-                        hasLineOfSightAcrossWall(t.x, t.y, s.x, s.y, wall)
+                        Math.hypot(king.x - t.x, king.y - t.y) <= t.radius &&
+                        hasLineOfSightAcrossWall(t.x, t.y, king.x, king.y, wall)
                     ) {
-                        s.hp -= t.damage;
-                        s.hitFlash = 0.15;
+                        king.hp -= t.damage;
+                        king.hitFlash = 0.15;
+                        session.addFloatingText(king.x, king.y - 68, `-${t.damage}`, '#ffd166');
+                    }
+                    for (const s of soldiers) {
+                        if (
+                            Math.hypot(s.x - t.x, s.y - t.y) <= t.radius &&
+                            hasLineOfSightAcrossWall(t.x, t.y, s.x, s.y, wall)
+                        ) {
+                            s.hp -= t.damage;
+                            s.hitFlash = 0.15;
+                        }
                     }
                 }
                 telegraphs.splice(i, 1);
             }
         }
 
+        // Traînées de flammes pourpres (Général Fantôme - Boss Niv. 10)
+        if (session.fireTrails) {
+            for (let i = session.fireTrails.length - 1; i >= 0; i--) {
+                const tr = session.fireTrails[i];
+                tr.life -= dt;
+                tr.tickTimer -= dt;
+                if (tr.tickTimer <= 0) {
+                    tr.tickTimer = 0.25;
+                    const tickDmg = Math.max(1, Math.round(tr.dps * 0.25));
+                    if (
+                        king.hp > 0 &&
+                        Math.hypot(king.x - tr.x, king.y - tr.y) <= tr.radius &&
+                        hasLineOfSightAcrossWall(tr.x, tr.y, king.x, king.y, wall)
+                    ) {
+                        king.hp -= tickDmg;
+                        king.hitFlash = 0.08;
+                        session.addFloatingText(king.x, king.y - 68, `-${tickDmg}`, '#c084fc');
+                    }
+                    for (const s of soldiers) {
+                        if (
+                            s.hp > 0 &&
+                            Math.hypot(s.x - tr.x, s.y - tr.y) <= tr.radius &&
+                            hasLineOfSightAcrossWall(tr.x, tr.y, s.x, s.y, wall)
+                        ) {
+                            s.hp -= tickDmg;
+                            s.hitFlash = 0.08;
+                        }
+                    }
+                }
+                if (tr.life <= 0) {
+                    session.fireTrails.splice(i, 1);
+                }
+            }
+        }
+
         for (let i = enemies.length - 1; i >= 0; i--) {
             const e = enemies[i];
+            if (e.dashGhosts && e.dashGhosts.length > 0) {
+                for (let g = e.dashGhosts.length - 1; g >= 0; g--) {
+                    e.dashGhosts[g].alpha -= dt * 4.2;
+                    if (e.dashGhosts[g].alpha <= 0) e.dashGhosts.splice(g, 1);
+                }
+            }
             if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
             if (e.attackTimer > 0) e.attackTimer = Math.max(0, e.attackTimer - dt);
             if (e.swingTimer > 0) e.swingTimer = Math.max(0, e.swingTimer - dt);
@@ -316,8 +472,38 @@ export class EnemySystem {
                 }
             }
 
-            if (e.type === 'skeleton_archer') {
+            if (e.type === 'eclipse_general') {
+                this._updateEclipseGeneral(session, e, wallRightFace, dt);
+                continue;
+            }
+
+            if (e.type === 'skeleton_archer' || e.type === 'necromancer' || e.type === 'pyromancer') {
+                if (e.type === 'necromancer') {
+                    e.summonTimer -= dt;
+                    if (e.summonTimer <= 0) {
+                        e.summonTimer = e.summonCooldown || 5.5;
+                        const activeMinions = enemies.filter((m) => m.isSummoned).length;
+                        if (activeMinions < 45) {
+                            const levelCfg = session.levelConfig || getLevelConfig(session.level);
+                            const toSpawn = Math.min(e.summonCount || 2, 45 - activeMinions);
+                            for (let k = 0; k < toSpawn; k++) {
+                                this._spawnSummonedSkeleton(
+                                    session,
+                                    e.x - 16,
+                                    e.y + (k === 0 ? -16 : 16),
+                                    levelCfg
+                                );
+                            }
+                            session.spawnParticles(e.x - 12, e.y, '#c084fc', 8);
+                        }
+                    }
+                }
                 this._updateSkeletonArcher(session, e, wallRightFace, dt);
+                continue;
+            }
+
+            if (e.type === 'dark_lancer') {
+                this._updateDarkLancer(session, e, wallRightFace, dt);
                 continue;
             }
 
@@ -449,8 +635,314 @@ export class EnemySystem {
         };
     }
 
+    static _updateDarkLancer(session, e, wallRightFace, dt) {
+        const { king, soldiers, wall, audio } = session;
+
+        if (e.dashTimer > 0) {
+            e.dashTimer -= dt;
+            const prevX = e.x;
+            const prevY = e.y;
+            e.dashGhosts.push({ x: e.x, y: e.y, facingX: e.facingX, alpha: 0.85 });
+
+            moveWithWallCollision(
+                e,
+                e.dashDirX * e.dashSpeed * dt,
+                e.dashDirY * e.dashSpeed * dt,
+                e.radius,
+                wall,
+                true
+            );
+            e.x = Math.max(wallRightFace + e.radius, Math.min(1255, e.x));
+            e.y = Math.max(96, Math.min(682, e.y));
+
+            if (
+                king.hp > 0 &&
+                !e.hitTargetsThisDash.has(king) &&
+                hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall) &&
+                this._distPointToSegment(king.x, king.y, prevX, prevY, e.x, e.y) <= king.radius + e.dashHitRadius
+            ) {
+                e.hitTargetsThisDash.add(king);
+                king.hp -= e.damage;
+                king.hitFlash = 0.14;
+                audio.playHit(0.75);
+                session.addFloatingText(king.x, king.y - 68, `-${e.damage}`, '#ffd166');
+            }
+
+            for (const s of soldiers) {
+                if (s.hp <= 0 || e.hitTargetsThisDash.has(s)) continue;
+                if (!hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall)) continue;
+                if (this._distPointToSegment(s.x, s.y, prevX, prevY, e.x, e.y) <= s.radius + e.dashHitRadius) {
+                    e.hitTargetsThisDash.add(s);
+                    s.hp -= e.damage;
+                    s.hitFlash = 0.14;
+                    session.spawnParticles(s.x, s.y, '#f43f5e', 5);
+                }
+            }
+
+            if (e.x <= wallRightFace + e.radius + 6 && !e.hitTargetsThisDash.has(wall)) {
+                e.hitTargetsThisDash.add(wall);
+                wall.hp -= e.damage;
+                wall.hitFlash = 0.12;
+                audio.playHit(0.65);
+                if (wall.thornsRatio > 0) {
+                    this.damageEnemy(session, e, Math.max(1, Math.round(e.damage * wall.thornsRatio)), false);
+                }
+            }
+
+            if (e.dashTimer <= 0) {
+                e.hitTargetsThisDash.clear();
+            }
+            return;
+        }
+
+        const dashTarget = this._findNearestAggroTarget(session, e, wallRightFace, e.dashTriggerRange || 145);
+        const nearWall = e.x <= wallRightFace + e.radius + 28;
+
+        if ((dashTarget || nearWall) && e.attackTimer <= 0) {
+            const tx = dashTarget ? dashTarget.x : wallRightFace;
+            const ty = dashTarget ? dashTarget.y : e.y;
+            const dx = tx - e.x;
+            const dy = ty - e.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 0.001) {
+                e.dashDirX = dx / dist;
+                e.dashDirY = dy / dist;
+            } else {
+                e.dashDirX = e.facingX >= 0 ? 1 : -1;
+                e.dashDirY = 0;
+            }
+            e.facingX = e.dashDirX >= 0 ? 1 : -1;
+            e.dashTimer = e.dashDuration || 0.22;
+            e.attackTimer = e.attackCooldown;
+            e.swingTimer = e.dashDuration || 0.22;
+            e.hitTargetsThisDash.clear();
+            session.spawnParticles(e.x, e.y, '#f43f5e', 6);
+            return;
+        }
+
+        const moveTarget = dashTarget || this._findNearestAggroTarget(session, e, wallRightFace, 360);
+        const destX = moveTarget ? moveTarget.x : wallRightFace + e.radius;
+        const destY = moveTarget ? moveTarget.y : e.y;
+        const dx = destX - e.x;
+        const dy = destY - e.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 14) {
+            e.facingX = dx >= 0 ? 1 : -1;
+            moveWithWallCollision(
+                e,
+                (dx / dist) * e.speed * dt,
+                (dy / dist) * e.speed * dt,
+                e.radius,
+                wall,
+                true
+            );
+        }
+    }
+
+    static _updateEclipseGeneral(session, e, wallRightFace, dt) {
+        const { king, soldiers, wall, audio, renderer } = session;
+
+        // Invocation de 2 Dark Lancers à mi-vie (une seule fois)
+        if (!e.summonedReinforcements && e.hp <= e.maxHp * 0.5) {
+            e.summonedReinforcements = true;
+            const levelCfg = session.levelConfig || getLevelConfig(session.level);
+            audio.playBossHorn();
+            renderer.triggerShake(9, 0.28);
+            session.spawnParticles(e.x, e.y, '#c084fc', 24);
+            const count = e.summonCount || 2;
+            for (let k = 0; k < count; k++) {
+                this._spawnBossDarkLancer(session, e.x + 28, e.y + (k === 0 ? -52 : 52), levelCfg);
+            }
+        }
+
+        // Dash actif laissant des traînées de flammes pourpres
+        if (e.dashTimer > 0) {
+            e.dashTimer -= dt;
+            e.trailSpawnTimer -= dt;
+            const prevX = e.x;
+            const prevY = e.y;
+            e.dashGhosts.push({ x: e.x, y: e.y, facingX: e.facingX, alpha: 0.9 });
+
+            moveWithWallCollision(
+                e,
+                e.dashDirX * e.dashSpeed * dt,
+                e.dashDirY * e.dashSpeed * dt,
+                e.radius,
+                wall,
+                true
+            );
+            e.x = Math.max(wallRightFace + e.radius, Math.min(1250, e.x));
+            e.y = Math.max(102, Math.min(672, e.y));
+
+            if (e.trailSpawnTimer <= 0) {
+                e.trailSpawnTimer = 0.06;
+                session.fireTrails.push({
+                    x: e.x,
+                    y: e.y,
+                    radius: e.trailRadius || 34,
+                    life: e.trailDuration || 3.6,
+                    maxLife: e.trailDuration || 3.6,
+                    dps: e.trailDps || 24,
+                    tickTimer: 0.08
+                });
+            }
+
+            if (
+                king.hp > 0 &&
+                !e.hitTargetsThisDash.has(king) &&
+                hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall) &&
+                this._distPointToSegment(king.x, king.y, prevX, prevY, e.x, e.y) <= king.radius + e.dashHitRadius
+            ) {
+                e.hitTargetsThisDash.add(king);
+                king.hp -= Math.round(e.damage * 1.25);
+                king.hitFlash = 0.16;
+                audio.playHit(0.6);
+                session.addFloatingText(king.x, king.y - 68, `-${Math.round(e.damage * 1.25)}`, '#c084fc');
+            }
+
+            for (const s of soldiers) {
+                if (s.hp <= 0 || e.hitTargetsThisDash.has(s)) continue;
+                if (!hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall)) continue;
+                if (this._distPointToSegment(s.x, s.y, prevX, prevY, e.x, e.y) <= s.radius + e.dashHitRadius) {
+                    e.hitTargetsThisDash.add(s);
+                    s.hp -= Math.round(e.damage * 1.25);
+                    s.hitFlash = 0.15;
+                }
+            }
+
+            if (e.x <= wallRightFace + e.radius + 6 && !e.hitTargetsThisDash.has(wall)) {
+                e.hitTargetsThisDash.add(wall);
+                wall.hp -= Math.round(e.damage * 1.2);
+                wall.hitFlash = 0.16;
+                renderer.triggerShake(7, 0.16);
+                audio.playHit(0.55);
+            }
+
+            if (e.dashTimer <= 0) {
+                e.hitTargetsThisDash.clear();
+                if (e.dashesRemaining > 0) {
+                    e.dashGapTimer = 0.28;
+                }
+            }
+            return;
+        }
+
+        // Pause brève entre le 1er et le 2e dash du double dash
+        if (e.dashesRemaining > 0) {
+            e.dashGapTimer -= dt;
+            if (e.dashGapTimer <= 0) {
+                this._launchBossDash(session, e, wallRightFace);
+            }
+            return;
+        }
+
+        // Déclenchement périodique du double dash
+        e.dashCycleTimer -= dt;
+        if (e.dashCycleTimer <= 0) {
+            e.dashCycleTimer = e.dashCooldown || 4.0;
+            e.dashesRemaining = 2;
+            renderer.triggerShake(5, 0.14);
+            this._launchBossDash(session, e, wallRightFace);
+            return;
+        }
+
+        // Mêlée / déplacement entre les double dashs
+        let targetSoldier = null;
+        let minSoldierDist = 48 + e.radius;
+        for (const s of soldiers) {
+            if (!hasLineOfSightAcrossWall(e.x, e.y, s.x, s.y, wall)) continue;
+            const d = Math.hypot(s.x - e.x, s.y - e.y);
+            if (d < minSoldierDist) {
+                minSoldierDist = d;
+                targetSoldier = s;
+            }
+        }
+        const canHitKing =
+            king.hp > 0 &&
+            hasLineOfSightAcrossWall(e.x, e.y, king.x, king.y, wall) &&
+            Math.hypot(king.x - e.x, king.y - e.y) <= e.radius + 36;
+
+        const strikeDuration = 0.48;
+        if (canHitKing) {
+            e.facingX = king.x >= e.x ? 1 : -1;
+            if (e.attackTimer <= 0 && !e.pendingAttack) {
+                e.attackTimer = e.attackCooldown;
+                e.swingTimer = strikeDuration;
+                e.pendingAttack = { mode: 'king', hitAt: strikeDuration * 0.55 };
+            }
+        } else if (targetSoldier) {
+            e.facingX = targetSoldier.x >= e.x ? 1 : -1;
+            if (e.attackTimer <= 0 && !e.pendingAttack) {
+                e.attackTimer = e.attackCooldown;
+                e.swingTimer = strikeDuration;
+                e.pendingAttack = { mode: 'soldier', target: targetSoldier, hitAt: strikeDuration * 0.55 };
+            }
+        } else if (e.x <= wallRightFace + e.radius + 3) {
+            e.x = wallRightFace + e.radius;
+            e.facingX = -1;
+            if (e.attackTimer <= 0 && !e.pendingAttack) {
+                e.attackTimer = e.attackCooldown;
+                e.swingTimer = strikeDuration;
+                e.pendingAttack = { mode: 'wall', hitAt: strikeDuration * 0.55 };
+            }
+        } else if (!e.pendingAttack) {
+            const aggroTarget = this._findNearestAggroTarget(session, e, wallRightFace, 360);
+            const destX = aggroTarget ? aggroTarget.x : wallRightFace + e.radius;
+            const destY = aggroTarget ? aggroTarget.y : e.y;
+            const dx = destX - e.x;
+            const dy = destY - e.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 1) {
+                e.facingX = dx >= 0 ? 1 : -1;
+                moveWithWallCollision(e, (dx / dist) * e.speed * dt, (dy / dist) * e.speed * dt, e.radius, wall, true);
+            }
+        }
+    }
+
+    static _launchBossDash(session, e, wallRightFace) {
+        const targetPos = this._pickBossSlamTarget(session, e, wallRightFace);
+        const dx = targetPos.x - e.x;
+        const dy = targetPos.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1) {
+            e.dashDirX = dx / dist;
+            e.dashDirY = dy / dist;
+        } else {
+            e.dashDirX = e.facingX >= 0 ? 1 : -1;
+            e.dashDirY = 0;
+        }
+        e.facingX = e.dashDirX >= 0 ? 1 : -1;
+        e.dashTimer = e.dashDuration || 0.28;
+        e.swingTimer = e.dashDuration || 0.28;
+        e.trailSpawnTimer = 0;
+        e.dashesRemaining = Math.max(0, e.dashesRemaining - 1);
+        e.hitTargetsThisDash.clear();
+        session.audio.playDash();
+        session.spawnParticles(e.x, e.y, '#c084fc', 12);
+    }
+
     static _resolveEnemyPendingAttack(session, e, pending, wallRightFace) {
         const { king, soldiers, wall, arrows, audio } = session;
+
+        if (pending.mode === 'pyro') {
+            let tx = pending.targetX;
+            let ty = pending.targetY;
+            if (!pending.targetWall && pending.target && pending.target.hp > 0) {
+                tx = pending.target.x;
+                ty = pending.target.y;
+            }
+            e.facingX = tx >= e.x ? 1 : -1;
+            session.telegraphs.push({
+                x: Math.max(wallRightFace + 18, Math.min(1235, tx)),
+                y: Math.max(102, Math.min(672, ty)),
+                radius: e.explosionRadius || 56,
+                elapsed: 0,
+                duration: 0.95,
+                damage: e.damage
+            });
+            audio.playHit(0.9);
+            return;
+        }
 
         if (pending.mode === 'ranged') {
             let target = pending.target;
@@ -619,11 +1111,11 @@ export class EnemySystem {
             e.facingX = aimX >= e.x ? 1 : -1;
 
             if (e.attackTimer <= 0 && !e.pendingAttack) {
-                const swingDuration = 0.34;
+                const swingDuration = e.type === 'pyromancer' ? 0.42 : 0.34;
                 e.attackTimer = e.attackCooldown;
                 e.swingTimer = swingDuration;
                 e.pendingAttack = {
-                    mode: 'ranged',
+                    mode: e.type === 'pyromancer' ? 'pyro' : 'ranged',
                     target: targetWall ? null : target,
                     targetWall,
                     targetX: aimX,
@@ -876,11 +1368,12 @@ export class EnemySystem {
 
     static damageEnemy(session, enemy, amount, isKingAttack = false) {
         if (!enemy || enemy.hp <= 0) return;
+        const isBoss = Boolean(enemy.isBoss) || enemy.type === 'boss' || enemy.type === 'eclipse_general';
         const dmg = Math.round(amount);
         enemy.hp -= dmg;
         enemy.hitFlash = 0.08;
 
-        if (enemy.type !== 'boss') {
+        if (!isBoss) {
             enemy.x = Math.min(1255, enemy.x + (isKingAttack ? 7 : 3));
         }
 
@@ -898,15 +1391,47 @@ export class EnemySystem {
             if (idx !== -1) session.enemies.splice(idx, 1);
 
             session.kills += 1;
-            if (enemy.type !== 'boss') {
+            if (!isBoss && !enemy.isSummoned && !enemy.isMini) {
                 session.mobsKilled += 1;
             }
             session.crownScoreFromKills += enemy.crownValue;
-            session.spawnParticles(enemy.x, enemy.y, '#ffd166', enemy.type === 'boss' ? 35 : 12);
+            session.spawnParticles(enemy.x, enemy.y, '#ffd166', isBoss ? 35 : 12);
 
-            if (isKingAttack || enemy.type === 'boss') {
-                session.hitStopTimer = enemy.type === 'boss' ? 0.06 : 0.022;
-                session.renderer.triggerShake(enemy.type === 'boss' ? 12 : 4, 0.1);
+            // Division de l'Obsidian Golem en 2 mini-golems rapides
+            if (enemy.type === 'obsidian_golem' && !enemy.isMini) {
+                const miniHp = Math.max(25, Math.round(enemy.maxHp * 0.45));
+                const miniDmg = Math.max(8, Math.round(enemy.damage * 0.55));
+                const wallRightFace = session.wall.x + session.wall.halfThickness;
+                session.spawnParticles(enemy.x, enemy.y, '#c084fc', 16);
+                for (let k = 0; k < 2; k++) {
+                    session.enemies.push({
+                        type: 'obsidian_golem',
+                        archetype: 'tank',
+                        isMini: true,
+                        scale: 0.66,
+                        x: Math.max(wallRightFace + 18, Math.min(1255, enemy.x + (k === 0 ? -14 : 14))),
+                        y: Math.max(98, Math.min(678, enemy.y + (k === 0 ? -16 : 16))),
+                        radius: 15,
+                        height: 36,
+                        speed: 78,
+                        hp: miniHp,
+                        maxHp: miniHp,
+                        damage: miniDmg,
+                        attackCooldown: 0.95,
+                        attackTimer: 0.1,
+                        swingTimer: 0,
+                        pendingAttack: null,
+                        facingX: -1,
+                        coinDrop: 2,
+                        crownValue: 0.4,
+                        hitFlash: 0.14
+                    });
+                }
+            }
+
+            if (isKingAttack || isBoss) {
+                session.hitStopTimer = isBoss ? 0.06 : 0.022;
+                session.renderer.triggerShake(isBoss ? 12 : 4, 0.1);
             }
 
             const goldGained = Math.max(0, Math.round(enemy.coinDrop || 0));

@@ -86,7 +86,6 @@ export class GameSession {
         this.king = KingController.create(stats);
 
         this.soldiers = [];
-        this.builders = [];
         this.enemies = [];
         this.arrows = [];
         this.coinsOnGround = [];
@@ -94,6 +93,7 @@ export class GameSession {
         this.particles = [];
         this.floatingTexts = [];
         this.telegraphs = [];
+        this.fireTrails = [];
         this.scars = [];
     }
 

@@ -49,11 +49,17 @@ export class UnitRenderer {
     drawSoldier(ctx, soldier, time) {
         const type = soldier.unitType || 'swordsman';
         const isCavalry = type === 'cavalry';
-        const isTank = type === 'tank';
-        const isArcher = type === 'archer';
+        const isTank = type === 'tank' || type === 'golem';
+        const isArcher = type === 'archer' || type === 'summoner' || type === 'mortar';
+        const isKamikaze = type === 'kamikaze';
         const unitScale = soldier.scale || 1;
 
-        const walkFrame = this._getWalkFrame(soldier, time, isCavalry ? 12 : isTank ? 8 : 10, soldier.x * 0.1);
+        const walkFrame = this._getWalkFrame(
+            soldier,
+            time,
+            isCavalry || isKamikaze ? 12 : isTank ? 8 : 10,
+            soldier.x * 0.1
+        );
         const motionState = this._motionCache.get(soldier);
         const isMoving = motionState ? motionState.isMoving : false;
         const isAttacking = soldier.swingTimer > 0;
@@ -70,6 +76,36 @@ export class UnitRenderer {
 
         const sprite = this.artBank.getSprite(spriteName, soldier.hitFlash > 0);
         const shadowR = (isCavalry ? 21 : isTank ? 18 : 13) * unitScale;
+
+        // Halo pulsant sous le kamikaze allié
+        if (isKamikaze) {
+            const pulse = 0.5 + 0.5 * Math.sin(time * 16);
+            ctx.save();
+            ctx.translate(Math.round(soldier.x), Math.round(soldier.y));
+            ctx.scale(1, PERSPECTIVE_Y);
+            ctx.beginPath();
+            ctx.arc(0, 0, (soldier.explosionRadius || 75) * (0.45 + pulse * 0.14), 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(251, 146, 60, ${0.12 + pulse * 0.12})`;
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = `rgba(253, 224, 71, ${0.4 + pulse * 0.45})`;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Fantômes de traînée pendant le dash de la cavalerie
+        if (isCavalry && soldier.dashGhosts && soldier.dashGhosts.length > 0 && sprite) {
+            for (const ghost of soldier.dashGhosts) {
+                ctx.save();
+                ctx.globalAlpha = ghost.alpha * 0.42;
+                ctx.translate(Math.round(ghost.x), Math.round(ghost.y + 4));
+                const gDir = ghost.facingX < 0 ? -1 : 1;
+                ctx.scale(gDir * unitScale, unitScale);
+                ctx.drawImage(sprite, Math.round(-sprite.width * 0.5), -sprite.height);
+                ctx.restore();
+            }
+        }
+
         drawGroundShadow(ctx, soldier.x, soldier.y, shadowR);
 
         if (sprite) {
@@ -92,6 +128,20 @@ export class UnitRenderer {
                         const recoil = 1 - (atkProgress - 0.45) / 0.55;
                         offsetX = -3 * recoil;
                     }
+                } else if (isKamikaze) {
+                    if (atkProgress < 0.45) {
+                        scaleX = 1.08;
+                        scaleY = 0.90;
+                    } else {
+                        offsetX = 4;
+                        scaleX = 1.15;
+                        scaleY = 1.15;
+                    }
+                } else if (isCavalry && soldier.dashTimer > 0) {
+                    offsetX = 6;
+                    rot = 0.08;
+                    scaleX = 1.1;
+                    scaleY = 0.94;
                 } else if (atkProgress < 0.42) {
                     const t = atkProgress / 0.42;
                     offsetX = -(isCavalry ? 4 : isTank ? 3 : 2) * t;
@@ -129,6 +179,8 @@ export class UnitRenderer {
                     ctx.fillRect(18, -35, 22, 4);
                     ctx.fillStyle = `rgba(255, 248, 235, ${strikeAlpha * 0.95})`;
                     ctx.fillRect(26, -34, 18, 2);
+                } else if (isKamikaze) {
+                    // Pas d'arc d'épée pour le kamikaze
                 } else if (isTank) {
                     ctx.strokeStyle = `rgba(253, 224, 71, ${strikeAlpha * 0.75})`;
                     ctx.lineWidth = 5 * strikeAlpha;
@@ -156,6 +208,14 @@ export class UnitRenderer {
                 }
             }
 
+            if (isKamikaze) {
+                const sparkOffset = Math.round(Math.sin(time * 28) * 2);
+                ctx.fillStyle = '#fb923c';
+                ctx.fillRect(4 + sparkOffset, -sprite.height - 2, 4, 4);
+                ctx.fillStyle = '#fff8eb';
+                ctx.fillRect(5 + sparkOffset, -sprite.height - 1, 2, 2);
+            }
+
             ctx.restore();
         }
 
@@ -167,30 +227,8 @@ export class UnitRenderer {
             const by = Math.round(soldier.y - spriteH - 6);
             ctx.fillStyle = '#12111a';
             ctx.fillRect(bx - 1, by - 1, barW + 2, 5);
-            ctx.fillStyle = isTank ? '#fb923c' : isCavalry ? '#fde047' : '#38bdf8';
+            ctx.fillStyle = isTank ? '#fb923c' : isCavalry || isKamikaze ? '#fde047' : '#38bdf8';
             ctx.fillRect(bx, by, Math.round(barW * ratio), 3);
-        }
-    }
-
-    drawBuilder(ctx, builder, time) {
-        let spriteName;
-        if (builder.swingTimer > 0) {
-            const strikePhase = Math.floor(time * 12) % 2;
-            spriteName = `builder_work_${strikePhase}`;
-        } else {
-            const walkFrame = this._getWalkFrame(builder, time, 10, builder.x * 0.1);
-            spriteName = `builder_${walkFrame}`;
-        }
-
-        const sprite = this.artBank.getSprite(spriteName, false);
-        drawGroundShadow(ctx, builder.x, builder.y, 12);
-
-        if (sprite) {
-            ctx.save();
-            ctx.translate(Math.round(builder.x), Math.round(builder.y + 4));
-            if (builder.facingX < 0) ctx.scale(-1, 1);
-            ctx.drawImage(sprite, Math.round(-sprite.width * 0.5), -sprite.height);
-            ctx.restore();
         }
     }
 
@@ -198,11 +236,13 @@ export class UnitRenderer {
         const type = enemy.type || 'goblin_warrior';
         const arch = enemy.archetype || type;
         const isBomber = arch === 'bomber' || type === 'goblin_bomber' || type === 'saboteur';
-        const isTank = arch === 'tank' || type === 'orc_tank' || type === 'brute';
-        const isArcher = arch === 'archer' || arch === 'mage' || type === 'skeleton_archer';
-        const isBoss = Boolean(enemy.isBoss) || arch === 'boss' || type === 'boss';
+        const isTank = arch === 'tank' || type === 'orc_tank' || type === 'brute' || type === 'obsidian_golem';
+        const isArcher = arch === 'archer' || arch === 'mage' || type === 'skeleton_archer' || type === 'necromancer' || type === 'pyromancer';
+        const isBoss = Boolean(enemy.isBoss) || arch === 'boss' || type === 'boss' || type === 'eclipse_general';
+        const isCavalryEnemy = arch === 'cavalry' || type === 'dark_lancer' || type === 'eclipse_general';
+        const enemyScale = enemy.scale || 1;
 
-        const animSpeed = isBoss ? 8 : isBomber ? 13 : isTank ? 8 : 10;
+        const animSpeed = isBoss ? 8 : isBomber || isCavalryEnemy ? 13 : isTank ? 8 : 10;
         const walkFrame = this._getWalkFrame(enemy, time, animSpeed, enemy.x * 0.08);
         const isAttacking = enemy.swingTimer > 0;
         const atkProgress = isAttacking ? this._getAttackProgress(enemy) : 0;
@@ -219,6 +259,19 @@ export class UnitRenderer {
         const sprite = this.artBank.getSprite(spriteName, enemy.hitFlash > 0);
         const facing = enemy.facingX !== undefined ? enemy.facingX : -1;
 
+        // Fantômes de traînée pour les dashs de dark_lancer / eclipse_general
+        if (isCavalryEnemy && enemy.dashGhosts && enemy.dashGhosts.length > 0 && sprite) {
+            for (const ghost of enemy.dashGhosts) {
+                ctx.save();
+                ctx.globalAlpha = ghost.alpha * (isBoss ? 0.48 : 0.42);
+                ctx.translate(Math.round(ghost.x), Math.round(ghost.y + 4));
+                if (ghost.facingX > 0) ctx.scale(-enemyScale, enemyScale);
+                else ctx.scale(enemyScale, enemyScale);
+                ctx.drawImage(sprite, Math.round(-sprite.width * 0.5), -sprite.height);
+                ctx.restore();
+            }
+        }
+
         if (isBomber) {
             const pulse = 0.5 + 0.5 * Math.sin(time * 16);
             ctx.save();
@@ -234,13 +287,14 @@ export class UnitRenderer {
             ctx.restore();
         }
 
-        const shadowRadius = enemy.shadowRadius ?? (isTank ? 22 : isBoss ? 28 : 14);
+        const shadowRadius = (enemy.shadowRadius ?? (isTank ? 22 : isBoss ? 28 : isCavalryEnemy ? 20 : 14)) * enemyScale;
         drawGroundShadow(ctx, enemy.x, enemy.y, shadowRadius);
 
         if (sprite) {
             ctx.save();
             ctx.translate(Math.round(enemy.x), Math.round(enemy.y + 4));
-            if (facing > 0) ctx.scale(-1, 1);
+            if (facing > 0) ctx.scale(-enemyScale, enemyScale);
+            else if (enemyScale !== 1) ctx.scale(enemyScale, enemyScale);
 
             if (isAttacking) {
                 let offsetX = 0;

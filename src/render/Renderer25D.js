@@ -73,7 +73,12 @@ export class Renderer25D {
             ctx.restore();
         }
 
-        // 4. Télégraphes au sol
+        // 4. Télégraphes & traînées de flammes pourpres au sol
+        if (session.fireTrails) {
+            for (const tr of session.fireTrails) {
+                this._drawFireTrail(ctx, tr, session.time);
+            }
+        }
         for (const tel of session.telegraphs) {
             this._drawTelegraph(ctx, tel);
         }
@@ -116,13 +121,6 @@ export class Renderer25D {
             renderables.push({
                 y: soldier.y,
                 draw: () => this.unitRenderer.drawSoldier(ctx, soldier, session.time)
-            });
-        }
-
-        for (const builder of session.builders) {
-            renderables.push({
-                y: builder.y,
-                draw: () => this.unitRenderer.drawBuilder(ctx, builder, session.time)
             });
         }
 
@@ -170,6 +168,26 @@ export class Renderer25D {
         ctx.restore();
     }
 
+    _drawFireTrail(ctx, tr, time) {
+        const lifeRatio = Math.max(0, Math.min(1, tr.life / tr.maxLife));
+        const pulse = 0.85 + 0.15 * Math.sin(time * 18 + tr.x * 0.1);
+        ctx.save();
+        ctx.translate(Math.round(tr.x), Math.round(tr.y));
+        ctx.scale(1, PERSPECTIVE_Y);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, tr.radius * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(147, 51, 234, ${lifeRatio * 0.34})`;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, tr.radius * 0.6 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(244, 63, 94, ${lifeRatio * 0.42})`;
+        ctx.fill();
+
+        ctx.restore();
+    }
+
     _drawTelegraph(ctx, tel) {
         const ratio = Math.min(1, tel.elapsed / tel.duration);
         ctx.save();
@@ -178,15 +196,15 @@ export class Renderer25D {
 
         ctx.beginPath();
         ctx.arc(0, 0, tel.radius, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+        ctx.fillStyle = tel.isAlly ? 'rgba(56, 189, 248, 0.14)' : 'rgba(244, 63, 94, 0.14)';
         ctx.fill();
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+        ctx.strokeStyle = tel.isAlly ? 'rgba(103, 232, 249, 0.85)' : 'rgba(251, 146, 60, 0.85)';
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(0, 0, tel.radius * ratio, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.34)';
+        ctx.fillStyle = tel.isAlly ? 'rgba(56, 189, 248, 0.34)' : 'rgba(251, 146, 60, 0.34)';
         ctx.fill();
         ctx.restore();
     }
@@ -342,6 +360,16 @@ export class Renderer25D {
         for (const plot of session.plots) {
             if (plot.building && plot.building.type === 'citadel') {
                 this._drawGlowSprite(ctx, 'glow_warm', plot.x, plot.y - 48, 1.0);
+            }
+        }
+
+        for (const soldier of session.soldiers) {
+            if (soldier.unitType === 'kamikaze') {
+                this._drawGlowSprite(ctx, 'glow_danger', soldier.x, soldier.y - 28, 0.6);
+            } else if (soldier.unitType === 'summoner') {
+                this._drawGlowSprite(ctx, 'glow_magic', soldier.x, soldier.y - 30, 0.5);
+            } else if (soldier.unitType === 'mortar') {
+                this._drawGlowSprite(ctx, 'glow_warm', soldier.x, soldier.y - 30, 0.5);
             }
         }
 

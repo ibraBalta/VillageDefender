@@ -35,6 +35,151 @@ export class SoldierSystem {
             return;
         }
 
+        if (unitType === 'summoner') {
+            session.soldiers.push({
+                unitType: 'summoner',
+                plotIndex,
+                slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
+                x,
+                y,
+                radius: 12,
+                scale: 1,
+                guardX: session.wall.x + 100 + (plotIndex % 3) * 18,
+                guardY: clampedLaneY,
+                speed: stats.summonerSpeed ?? 26,
+                hp: stats.summonerHp,
+                maxHp: stats.summonerHp,
+                lastKnownHp: stats.summonerHp,
+                armor: 0,
+                damage: stats.summonerDamage,
+                range: stats.summonerRange ?? 270,
+                attackCooldown: stats.summonerCooldown ?? 1.85,
+                attackTimer: 0.45,
+                summonCooldown: stats.summonerSummonCooldown ?? 5.2,
+                summonTimer: 2.0,
+                swingTimer: 0,
+                pendingAttack: null,
+                facingX: 1,
+                hitFlash: 0
+            });
+            return;
+        }
+
+        if (unitType === 'mortar') {
+            session.soldiers.push({
+                unitType: 'mortar',
+                plotIndex,
+                slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
+                x,
+                y,
+                radius: 12,
+                scale: 1,
+                guardX: session.wall.x + 92 + (plotIndex % 3) * 18,
+                guardY: clampedLaneY,
+                speed: stats.mortarSpeed ?? 24,
+                hp: stats.mortarHp,
+                maxHp: stats.mortarHp,
+                lastKnownHp: stats.mortarHp,
+                armor: 0,
+                damage: stats.mortarDamage,
+                range: stats.mortarRange ?? 290,
+                explosionRadius: stats.mortarRadius ?? 58,
+                attackCooldown: stats.mortarCooldown ?? 2.5,
+                attackTimer: 0.6,
+                swingTimer: 0,
+                pendingAttack: null,
+                facingX: 1,
+                hitFlash: 0
+            });
+            return;
+        }
+
+        if (unitType === 'golem') {
+            session.soldiers.push({
+                unitType: 'golem',
+                plotIndex,
+                slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
+                x,
+                y,
+                radius: 17,
+                scale: 1.05,
+                guardX: session.wall.x + 135 + (plotIndex % 2) * 22,
+                guardY: clampedLaneY,
+                speed: stats.golemSpeed ?? 40,
+                hp: stats.golemHp,
+                maxHp: stats.golemHp,
+                lastKnownHp: stats.golemHp,
+                armor: 0.18,
+                damage: stats.golemDamage,
+                miniMult: stats.golemMiniMult ?? 0.45,
+                isMini: false,
+                attackCooldown: stats.golemCooldown ?? 1.25,
+                attackTimer: 0,
+                swingTimer: 0,
+                pendingAttack: null,
+                facingX: 1,
+                hitFlash: 0
+            });
+            return;
+        }
+
+        if (unitType === 'ally_minion') {
+            session.soldiers.push({
+                unitType: 'ally_minion',
+                plotIndex,
+                slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
+                x,
+                y,
+                radius: 9,
+                scale: 0.82,
+                guardX: session.wall.x + 185,
+                guardY: clampedLaneY,
+                speed: 86,
+                hp: stats.minionHp ?? 48,
+                maxHp: stats.minionHp ?? 48,
+                lastKnownHp: stats.minionHp ?? 48,
+                armor: 0,
+                damage: stats.minionDamage ?? 12,
+                attackCooldown: 0.78,
+                attackTimer: 0,
+                swingTimer: 0,
+                pendingAttack: null,
+                facingX: 1,
+                hitFlash: 0,
+                isSummoned: true
+            });
+            return;
+        }
+
+        if (unitType === 'kamikaze') {
+            session.soldiers.push({
+                unitType: 'kamikaze',
+                plotIndex,
+                slotSeed: (plotIndex * 3 + session.soldiers.length) % 5,
+                x,
+                y,
+                radius: 12,
+                scale: 1,
+                guardX: session.wall.x + 205 + (plotIndex % 3) * 20,
+                guardY: clampedLaneY,
+                speed: stats.kamikazeSpeed ?? 110, // Équivalent saboteur
+                hp: stats.kamikazeHp,
+                maxHp: stats.kamikazeHp,
+                lastKnownHp: stats.kamikazeHp,
+                armor: 0,
+                damage: stats.kamikazeDamage,
+                explosionRadius: stats.kamikazeRadius ?? 75,
+                primingTimer: 0,
+                attackCooldown: 1.0,
+                attackTimer: 0,
+                swingTimer: 0,
+                pendingAttack: null,
+                facingX: 1,
+                hitFlash: 0
+            });
+            return;
+        }
+
         if (unitType === 'cavalry') {
             session.soldiers.push({
                 unitType: 'cavalry',
@@ -46,15 +191,22 @@ export class SoldierSystem {
                 scale: 1,
                 guardX: session.wall.x + 225 + (plotIndex % 3) * 24,
                 guardY: clampedLaneY,
-                speed: 110, // Équivalent saboteur
+                speed: stats.cavalrySpeed ?? 115,
                 hp: stats.cavalryHp,
                 maxHp: stats.cavalryHp,
                 lastKnownHp: stats.cavalryHp,
                 armor: 0.12,
                 damage: stats.cavalryDamage,
-                chargeReady: true,
-                chargeTimer: 0,
-                attackCooldown: stats.cavalryCooldown ?? 0.82,
+                dashSpeed: Math.max(460, (stats.cavalrySpeed ?? 115) * 4.2),
+                dashDuration: 0.22,
+                dashTriggerRange: 135,
+                dashHitRadius: 34,
+                dashTimer: 0,
+                dashDirX: 1,
+                dashDirY: 0,
+                hitEnemiesThisDash: new Set(),
+                dashGhosts: [],
+                attackCooldown: stats.cavalryCooldown ?? 1.35,
                 attackTimer: 0,
                 swingTimer: 0,
                 pendingAttack: null,
@@ -118,73 +270,38 @@ export class SoldierSystem {
         });
     }
 
-    static spawnBuilder(session, plotIndex, x, y) {
-        const stats = session.meta.getComputedStats();
-        const wallLeftFace = session.wall.x - session.wall.halfThickness;
-        const slot = (plotIndex * 3 + session.builders.length) % 8;
-
-        const isNorth = slot % 2 === 0;
-        const bandIndex = Math.floor(slot / 2);
-        const targetY = isNorth
-            ? Math.max(95, session.wall.gateTopY - 26 - bandIndex * 54)
-            : Math.min(675, session.wall.gateBottomY + 26 + bandIndex * 54);
-
-        session.builders.push({
-            plotIndex,
-            x,
-            y,
-            radius: 11,
-            targetX: wallLeftFace - 16,
-            targetY,
-            speed: stats.builderSpeed,
-            repairAmount: stats.builderRepair,
-            repairCooldown: stats.builderCooldown,
-            repairTimer: 0.5,
-            swingTimer: 0,
-            facingX: 1
-        });
-    }
-
     static update(session, dt) {
-        this._updateBuilders(session, dt);
         this._updateCombatSoldiers(session, dt);
     }
 
-    static _updateBuilders(session, dt) {
-        const { builders, wall } = session;
-        const wallLeftFace = wall.x - wall.halfThickness;
+    static _distPointToSegment(px, py, x1, y1, x2, y2) {
+        const vx = x2 - x1;
+        const vy = y2 - y1;
+        const lenSq = vx * vx + vy * vy;
+        if (lenSq < 0.0001) return Math.hypot(px - x1, py - y1);
+        const t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / lenSq));
+        return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+    }
 
-        for (const b of builders) {
-            if (b.repairTimer > 0) b.repairTimer -= dt;
-            if (b.swingTimer > 0) b.swingTimer -= dt;
+    static _detonateKamikaze(session, kamikaze, index) {
+        const { enemies, wall, soldiers, audio, renderer } = session;
+        const radius = kamikaze.explosionRadius || 75;
 
-            const dx = b.targetX - b.x;
-            const dy = b.targetY - b.y;
-            const dist = Math.hypot(dx, dy);
+        audio.playExplosion();
+        renderer.triggerShake(7, 0.18);
+        session.spawnParticles(kamikaze.x, kamikaze.y, '#ff9f1c', 18);
+        session.scars.push({ x: kamikaze.x, y: kamikaze.y, radius: Math.round(radius * 0.45), alpha: 0.55 });
 
-            if (dist > 6) {
-                const vx = (dx / dist) * b.speed;
-                const vy = (dy / dist) * b.speed;
-                moveWithWallCollision(b, vx * dt, vy * dt, b.radius, wall, false);
-                if (Math.abs(vx) > 8) {
-                    b.facingX = vx > 0 ? 1 : -1;
-                }
-            } else {
-                b.facingX = 1;
-            }
-
-            if (b.x > wallLeftFace - b.radius) {
-                b.x = wallLeftFace - b.radius;
-            }
-
-            if (dist <= 26 && b.repairTimer <= 0 && wall.hp < wall.maxHp) {
-                b.repairTimer = b.repairCooldown;
-                b.swingTimer = 0.28;
-                wall.hp = Math.min(wall.maxHp, wall.hp + b.repairAmount);
-                session.spawnParticles(wallLeftFace, b.y - 12, '#52b788', 6);
-                session.addFloatingText(wallLeftFace - 14, b.y - 34, `+${Math.round(b.repairAmount)}`, '#52b788');
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            if (e.hp <= 0) continue;
+            if (!hasLineOfSightAcrossWall(kamikaze.x, kamikaze.y, e.x, e.y, wall)) continue;
+            if (Math.hypot(e.x - kamikaze.x, e.y - kamikaze.y) < radius) {
+                session._damageEnemy(e, kamikaze.damage, false);
             }
         }
+
+        soldiers.splice(index, 1);
     }
 
     static _findEnemyInRange(session, s) {
@@ -192,7 +309,7 @@ export class SoldierSystem {
         let bestTarget = null;
         let bestDist = Infinity;
 
-        if (s.unitType === 'archer') {
+        if (s.unitType === 'archer' || s.unitType === 'summoner' || s.unitType === 'mortar') {
             for (const e of enemies) {
                 if (e.hp <= 0 || e.x < wall.x - 4) continue;
                 const d = Math.hypot(e.x - s.x, e.y - s.y);
@@ -252,6 +369,13 @@ export class SoldierSystem {
                 s.hp += rawDmg * s.armor;
             }
 
+            if (s.dashGhosts && s.dashGhosts.length > 0) {
+                for (let g = s.dashGhosts.length - 1; g >= 0; g--) {
+                    s.dashGhosts[g].alpha -= dt * 4.5;
+                    if (s.dashGhosts[g].alpha <= 0) s.dashGhosts.splice(g, 1);
+                }
+            }
+
             if (s.hitFlash > 0) s.hitFlash -= dt;
             if (s.attackTimer > 0) s.attackTimer = Math.max(0, s.attackTimer - dt);
             if (s.swingTimer > 0) s.swingTimer = Math.max(0, s.swingTimer - dt);
@@ -279,11 +403,169 @@ export class SoldierSystem {
                     moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
                     s.facingX = 1;
                 }
-            } else if (s.unitType === 'archer') {
+            } else if (s.unitType === 'kamikaze') {
+                if (s.primingTimer > 0) {
+                    s.primingTimer -= dt;
+                    if (s.primingTimer <= 0) {
+                        this._detonateKamikaze(session, s, i);
+                        continue;
+                    }
+                } else {
+                    const contactEnemy = this._findEnemyInRange(session, s);
+                    if (contactEnemy) {
+                        s.facingX = contactEnemy.x >= s.x ? 1 : -1;
+                        s.primingTimer = 0.24;
+                        s.swingTimer = 0.24;
+                    } else {
+                        const aggroEnemy = this._findNearestAggroEnemy(session, s, 550);
+                        const destX = aggroEnemy ? aggroEnemy.x : 1220;
+                        const destY = aggroEnemy ? aggroEnemy.y : s.guardY;
+                        const dx = aggroEnemy ? destX - s.x : Math.max(0, destX - s.x);
+                        const dy = destY - s.y;
+                        const dist = Math.hypot(dx, dy);
+
+                        if (dist > 4) {
+                            const vx = (dx / dist) * s.speed;
+                            const vy = (dy / dist) * s.speed;
+                            moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
+                            if (Math.abs(dx) > 2) s.facingX = dx >= 0 ? 1 : -1;
+                        }
+                    }
+                }
+            } else if (s.unitType === 'cavalry') {
+                if (s.dashTimer > 0) {
+                    s.dashTimer -= dt;
+                    const prevX = s.x;
+                    const prevY = s.y;
+                    s.dashGhosts.push({ x: s.x, y: s.y, facingX: s.facingX, alpha: 0.85 });
+
+                    moveWithWallCollision(
+                        s,
+                        s.dashDirX * s.dashSpeed * dt,
+                        s.dashDirY * s.dashSpeed * dt,
+                        s.radius,
+                        wall,
+                        false
+                    );
+                    s.x = Math.max(wallRightFace + s.radius, Math.min(1240, s.x));
+                    s.y = Math.max(96, Math.min(682, s.y));
+
+                    for (let ei = session.enemies.length - 1; ei >= 0; ei--) {
+                        const e = session.enemies[ei];
+                        if (e.hp <= 0 || s.hitEnemiesThisDash.has(e)) continue;
+                        if (!hasLineOfSightAcrossWall(s.x, s.y, e.x, e.y, wall)) continue;
+                        const distSeg = this._distPointToSegment(e.x, e.y, prevX, prevY, s.x, s.y);
+                        if (distSeg <= e.radius + s.dashHitRadius) {
+                            s.hitEnemiesThisDash.add(e);
+                            session.spawnParticles(e.x, e.y, '#fde047', 6);
+                            session._damageEnemy(e, s.damage, false);
+                        }
+                    }
+
+                    if (Math.random() < 0.65) {
+                        session.particles.push({
+                            x: s.x - s.dashDirX * 14 + (Math.random() - 0.5) * 8,
+                            y: s.y + (Math.random() - 0.5) * 8,
+                            z: 6,
+                            vx: -s.dashDirX * 40,
+                            vy: -s.dashDirY * 25,
+                            vz: 20 + Math.random() * 25,
+                            size: 4,
+                            color: '#fde047',
+                            life: 0.22,
+                            maxLife: 0.22
+                        });
+                    }
+
+                    if (s.dashTimer <= 0) {
+                        s.hitEnemiesThisDash.clear();
+                    }
+                } else {
+                    const dashTarget = this._findNearestAggroEnemy(session, s, s.dashTriggerRange);
+                    if (dashTarget && s.attackTimer <= 0) {
+                        const dx = dashTarget.x - s.x;
+                        const dy = dashTarget.y - s.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist > 0.001) {
+                            s.dashDirX = dx / dist;
+                            s.dashDirY = dy / dist;
+                        } else {
+                            s.dashDirX = s.facingX >= 0 ? 1 : -1;
+                            s.dashDirY = 0;
+                        }
+                        if (Math.abs(s.dashDirX) > 0.05) {
+                            s.facingX = s.dashDirX >= 0 ? 1 : -1;
+                        }
+                        s.dashTimer = s.dashDuration;
+                        s.attackTimer = s.attackCooldown;
+                        s.swingTimer = s.dashDuration;
+                        s.hitEnemiesThisDash.clear();
+                        session.spawnParticles(s.x, s.y, '#fde047', 8);
+                    } else {
+                        const aggroEnemy = dashTarget || this._findNearestAggroEnemy(session, s, 380);
+                        if (aggroEnemy) {
+                            const dx = aggroEnemy.x - s.x;
+                            const dy = aggroEnemy.y - s.y;
+                            const dist = Math.hypot(dx, dy);
+                            if (Math.abs(dx) > 2) s.facingX = dx >= 0 ? 1 : -1;
+
+                            if (dist > 26) {
+                                moveWithWallCollision(
+                                    s,
+                                    (dx / dist) * s.speed * dt,
+                                    (dy / dist) * s.speed * dt,
+                                    s.radius,
+                                    wall,
+                                    false
+                                );
+                            }
+                        } else {
+                            const destX = 1220;
+                            const destY = s.guardY;
+                            const dx = Math.max(0, destX - s.x);
+                            const dy = destY - s.y;
+                            const dist = Math.hypot(dx, dy);
+
+                            if (dist > 4) {
+                                moveWithWallCollision(
+                                    s,
+                                    Math.max(0, (dx / dist) * s.speed) * dt,
+                                    (dy / dist) * s.speed * dt,
+                                    s.radius,
+                                    wall,
+                                    false
+                                );
+                                s.facingX = 1;
+                            }
+                        }
+                    }
+                }
+            } else if (s.unitType === 'archer' || s.unitType === 'summoner' || s.unitType === 'mortar') {
+                // Invocation périodique pour le Summoner allié (plafond de 40 serviteurs actifs)
+                if (s.unitType === 'summoner') {
+                    s.summonTimer -= dt;
+                    if (s.summonTimer <= 0) {
+                        s.summonTimer = s.summonCooldown || 5.2;
+                        const activeMinions = soldiers.filter((u) => u.isSummoned).length;
+                        if (activeMinions < 40) {
+                            const toSpawn = Math.min(2, 40 - activeMinions);
+                            for (let m = 0; m < toSpawn; m++) {
+                                const my = Math.max(98, Math.min(678, s.y + (m === 0 ? -16 : 16)));
+                                SoldierSystem.spawnUnit(session, 'ally_minion', s.plotIndex, s.x + 18, my);
+                            }
+                            session.spawnParticles(s.x + 14, s.y, '#c084fc', 8);
+                        }
+                    }
+                }
+
                 const targetInRange = this._findEnemyInRange(session, s);
 
                 if (targetInRange) {
-                    this._triggerArcherAttack(s, targetInRange);
+                    if (s.unitType === 'mortar') {
+                        this._triggerMortarAttack(s, targetInRange);
+                    } else {
+                        this._triggerArcherAttack(s, targetInRange);
+                    }
                 }
 
                 if (!s.pendingAttack) {
@@ -339,13 +621,6 @@ export class SoldierSystem {
                             const vy = (dy / dist) * s.speed;
                             moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
                             s.facingX = dx >= 0 ? 1 : -1;
-
-                            if (s.unitType === 'cavalry') {
-                                s.chargeTimer += dt;
-                                if (s.chargeTimer >= 1.4) {
-                                    s.chargeReady = true;
-                                }
-                            }
                         }
                     } else {
                         const destX = 1220;
@@ -359,13 +634,6 @@ export class SoldierSystem {
                             const vy = (dy / dist) * s.speed;
                             moveWithWallCollision(s, vx * dt, vy * dt, s.radius, wall, false);
                             s.facingX = 1;
-
-                            if (s.unitType === 'cavalry') {
-                                s.chargeTimer += dt;
-                                if (s.chargeTimer >= 1.4) {
-                                    s.chargeReady = true;
-                                }
-                            }
                         }
                     }
                 }
@@ -374,7 +642,39 @@ export class SoldierSystem {
             s.lastKnownHp = s.hp;
 
             if (s.hp <= 0) {
-                session.spawnParticles(s.x, s.y, '#90e0ef', 10);
+                session.spawnParticles(s.x, s.y, s.unitType === 'golem' ? '#94a3b8' : '#90e0ef', 10);
+                // Division du Golem allié en 2 mini-golems rapides à sa mort
+                if (s.unitType === 'golem' && !s.isMini) {
+                    const miniMult = s.miniMult ?? 0.45;
+                    const miniHp = Math.max(25, Math.round(s.maxHp * miniMult));
+                    const miniDmg = Math.max(8, Math.round(s.damage * (0.55 + (miniMult - 0.45) * 0.5)));
+                    for (let k = 0; k < 2; k++) {
+                        soldiers.push({
+                            unitType: 'golem',
+                            plotIndex: s.plotIndex,
+                            slotSeed: s.slotSeed,
+                            x: Math.max(wallRightFace + 12, Math.min(1235, s.x + (k === 0 ? -12 : 12))),
+                            y: Math.max(98, Math.min(678, s.y + (k === 0 ? -14 : 14))),
+                            radius: 11,
+                            scale: 0.66,
+                            guardX: s.guardX,
+                            guardY: s.guardY,
+                            speed: 78,
+                            hp: miniHp,
+                            maxHp: miniHp,
+                            lastKnownHp: miniHp,
+                            armor: 0.1,
+                            damage: miniDmg,
+                            isMini: true,
+                            attackCooldown: 0.9,
+                            attackTimer: 0.1,
+                            swingTimer: 0,
+                            pendingAttack: null,
+                            facingX: s.facingX,
+                            hitFlash: 0.12
+                        });
+                    }
+                }
                 soldiers.splice(i, 1);
             }
         }
@@ -388,8 +688,24 @@ export class SoldierSystem {
         s.swingTimer = swingDuration;
         s.facingX = target.x >= s.x ? 1 : -1;
         s.pendingAttack = {
-            type: 'archer',
+            type: s.unitType === 'summoner' ? 'summoner' : 'archer',
             target,
+            hitAt: swingDuration * 0.55
+        };
+    }
+
+    static _triggerMortarAttack(s, target) {
+        if (s.attackTimer > 0 || s.pendingAttack || !target) return;
+
+        const swingDuration = 0.42;
+        s.attackTimer = s.attackCooldown;
+        s.swingTimer = swingDuration;
+        s.facingX = target.x >= s.x ? 1 : -1;
+        s.pendingAttack = {
+            type: 'mortar',
+            target,
+            targetX: target.x,
+            targetY: target.y,
             hitAt: swingDuration * 0.55
         };
     }
@@ -397,7 +713,7 @@ export class SoldierSystem {
     static _triggerMeleeAttack(s, strikeTarget) {
         if (s.attackTimer > 0 || s.pendingAttack || !strikeTarget) return;
 
-        const swingDuration = s.unitType === 'tank' ? 0.44 : s.unitType === 'cavalry' ? 0.38 : 0.34;
+        const swingDuration = s.unitType === 'tank' ? 0.44 : 0.34;
         s.attackTimer = s.attackCooldown;
         s.swingTimer = swingDuration;
         if (Math.abs(strikeTarget.x - s.x) > 3) {
@@ -414,7 +730,28 @@ export class SoldierSystem {
     static _resolvePendingAttack(session, s, pending) {
         const { enemies, wall } = session;
 
-        if (pending.type === 'archer') {
+        if (pending.type === 'mortar') {
+            let tx = pending.targetX;
+            let ty = pending.targetY;
+            if (pending.target && pending.target.hp > 0 && enemies.indexOf(pending.target) !== -1) {
+                tx = pending.target.x;
+                ty = pending.target.y;
+            }
+            s.facingX = tx >= s.x ? 1 : -1;
+            session.audio.playHit(0.95);
+            session.telegraphs.push({
+                isAlly: true,
+                x: Math.max(wall.x + wall.halfThickness + 24, Math.min(1235, tx)),
+                y: Math.max(102, Math.min(672, ty)),
+                radius: s.explosionRadius || 58,
+                elapsed: 0,
+                duration: 0.85,
+                damage: s.damage
+            });
+            return;
+        }
+
+        if (pending.type === 'archer' || pending.type === 'summoner') {
             let target = pending.target;
             if (!target || target.hp <= 0 || enemies.indexOf(target) === -1) {
                 let bestDist = Infinity;
@@ -431,14 +768,15 @@ export class SoldierSystem {
             if (!target) return;
 
             s.facingX = target.x >= s.x ? 1 : -1;
-            session.audio.playArrowShoot();
+            if (pending.type === 'archer') session.audio.playArrowShoot();
+            else session.audio.playHit(1.25);
 
             const startX = s.x + s.facingX * 12;
             const startY = s.y - 22;
             const dx = target.x - startX;
             const dy = (target.y - 18) - startY;
             const len = Math.max(1, Math.hypot(dx, dy));
-            const arrowSpeed = 520;
+            const arrowSpeed = pending.type === 'summoner' ? 400 : 520;
 
             session.arrows.push({
                 x: startX,
@@ -448,7 +786,7 @@ export class SoldierSystem {
                 target,
                 speed: arrowSpeed,
                 damage: s.damage,
-                isFire: false
+                isFire: pending.type === 'summoner'
             });
             return;
         }
@@ -484,26 +822,7 @@ export class SoldierSystem {
             s.facingX = target.x >= s.x ? 1 : -1;
         }
 
-        if (pending.type === 'cavalry') {
-            const isCharge = s.chargeReady;
-            const dmg = isCharge ? Math.round(s.damage * 2.1) : s.damage;
-            s.chargeReady = false;
-            s.chargeTimer = 0;
-
-            session.slashes.push({
-                x: s.x,
-                y: s.y,
-                angle,
-                radius: isCharge ? 54 : 44,
-                alpha: isCharge ? 0.95 : 0.75
-            });
-            if (target) {
-                if (isCharge) {
-                    session.spawnParticles(target.x, target.y, '#ffd166', 8);
-                }
-                session._damageEnemy(target, dmg, false);
-            }
-        } else if (pending.type === 'tank') {
+        if (pending.type === 'tank') {
             session.slashes.push({
                 x: s.x,
                 y: s.y,

@@ -5,8 +5,11 @@ export const BUILDING_DEFS = [
     { id: 'barracks', unitType: 'swordsman', baseCost: 20, color: '#4ea8de', icon: '⚔' },
     { id: 'archery', unitType: 'archer', baseCost: 24, color: '#90e0ef', icon: '🏹' },
     { id: 'citadel', unitType: 'tank', baseCost: 32, color: '#e07a5f', icon: '🛡' },
-    { id: 'stable', unitType: 'cavalry', baseCost: 28, color: '#ffd166', icon: '🐎' },
-    { id: 'mason', unitType: 'builder', baseCost: 20, color: '#52b788', icon: '🔨' }
+    { id: 'powder', unitType: 'kamikaze', baseCost: 28, color: '#fb923c', icon: '💣' },
+    { id: 'stable', unitType: 'cavalry', baseCost: 34, color: '#ffd166', icon: '🐎' },
+    { id: 'grave', unitType: 'summoner', baseCost: 36, color: '#c084fc', icon: '💀' },
+    { id: 'foundry', unitType: 'mortar', baseCost: 38, color: '#f43f5e', icon: '🔥' },
+    { id: 'forge', unitType: 'golem', baseCost: 42, color: '#94a3b8', icon: '🪨' }
 ];
 
 // 16 emplacements (grille 4x4 symétrique, allée centrale y = 380 dégagée)
@@ -65,7 +68,8 @@ export class BuildingSystem {
             );
             if (availableDefs.length === 0) return [];
 
-            const wheelRadius = 56;
+            const wheelRadius = availableDefs.length > 5 ? 64 : 56;
+            const btnRadius = availableDefs.length > 5 ? 18 : 20;
             return availableDefs.map((def, idx) => {
                 const angle = -Math.PI * 0.5 + (idx * Math.PI * 2) / availableDefs.length;
                 return {
@@ -79,7 +83,7 @@ export class BuildingSystem {
                     affordable: session.coins >= def.baseCost,
                     x: plot.x + Math.cos(angle) * wheelRadius,
                     y: plot.y + Math.sin(angle) * wheelRadius,
-                    radius: 20
+                    radius: btnRadius
                 };
             });
         }
@@ -186,17 +190,6 @@ export class BuildingSystem {
         session.coins += refund;
         plot.building = null;
 
-        // Supprime uniquement les ouvriers sortis de ce bâtiment
-        if (b.type === 'mason') {
-            for (let i = session.builders.length - 1; i >= 0; i--) {
-                if (session.builders[i].plotIndex === plot.index) {
-                    const builder = session.builders[i];
-                    session.spawnParticles(builder.x, builder.y, '#52b788', 8);
-                    session.builders.splice(i, 1);
-                }
-            }
-        }
-
         session.audio.playCoin(session.coinCombo++);
         session.spawnParticles(plot.x, plot.y, '#ffd166', 16);
         session.addFloatingText(plot.x, plot.y - 44, `${i18n.t('demolishedText')} +${refund}●`, '#ffd166');
@@ -242,24 +235,13 @@ export class BuildingSystem {
             // Niveau du bâtiment = nombre d'unités générées à chaque vague (+1 par niveau)
             const spawnCount = b.level;
 
-            if (def.unitType === 'builder') {
-                const activeBuilders = session.builders.filter((u) => u.plotIndex === plot.index).length;
-                const maxBuilders = b.level * 2;
-                const toSpawn = Math.min(spawnCount, Math.max(0, maxBuilders - activeBuilders));
-                for (let n = 0; n < toSpawn; n++) {
-                    const offsetY = (n - (toSpawn - 1) * 0.5) * 18;
-                    SoldierSystem.spawnBuilder(session, plot.index, plot.x + 22, plot.y + offsetY);
-                    spawnedAny = true;
-                }
-            } else {
-                const activeSoldiers = session.soldiers.filter((u) => u.plotIndex === plot.index).length;
-                const maxSoldiers = b.level * 4;
-                const toSpawn = Math.min(spawnCount, Math.max(0, maxSoldiers - activeSoldiers));
-                for (let n = 0; n < toSpawn; n++) {
-                    const offsetY = (n - (toSpawn - 1) * 0.5) * 16;
-                    SoldierSystem.spawnUnit(session, def.unitType, plot.index, plot.x + 22, plot.y + offsetY);
-                    spawnedAny = true;
-                }
+            const activeSoldiers = session.soldiers.filter((u) => u.plotIndex === plot.index).length;
+            const maxSoldiers = b.level * 4;
+            const toSpawn = Math.min(spawnCount, Math.max(0, maxSoldiers - activeSoldiers));
+            for (let n = 0; n < toSpawn; n++) {
+                const offsetY = (n - (toSpawn - 1) * 0.5) * 16;
+                SoldierSystem.spawnUnit(session, def.unitType, plot.index, plot.x + 22, plot.y + offsetY);
+                spawnedAny = true;
             }
 
             if (spawnedAny) {
