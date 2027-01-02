@@ -288,7 +288,6 @@ export class SoldierSystem {
         const radius = kamikaze.explosionRadius || 75;
 
         audio.playExplosion();
-        renderer.triggerShake(7, 0.18);
         session.spawnParticles(kamikaze.x, kamikaze.y, '#ff9f1c', 18);
         session.scars.push({ x: kamikaze.x, y: kamikaze.y, radius: Math.round(radius * 0.45), alpha: 0.55 });
 

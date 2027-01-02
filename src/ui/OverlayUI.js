@@ -1,33 +1,13 @@
 import { i18n } from '../i18n/locales.js';
 import { UPGRADE_DEFS } from '../world/MetaProgression.js';
+import { PALETTE } from '../render/sprites/palette.js';
+import { ALLY_SPRITES } from '../render/sprites/allies.js';
+import { MONSTER_SPRITES } from '../render/sprites/monsters.js';
 import { LevelSelectMenu } from './LevelSelectMenu.js';
+import { MonstersMenu } from './MonstersMenu.js';
 
 const UI_PALETTE = {
-    k: '#12111a',
-    g: '#fde047',
-    G: '#ca8a04',
-    s: '#cbd5e1',
-    w: '#fff8eb',
-    d: '#64748b',
-    D: '#334155',
-    u: '#475569',
-    f: '#fdba74',
-    F: '#fed7aa',
-    B: '#1d4ed8',
-    b: '#38bdf8',
-    t: '#92400e',
-    T: '#5c341d',
-    U: '#3f2312',
-    M: '#166534',
-    m: '#4ade80',
-    v: '#14532d',
-    r: '#f43f5e',
-    o: '#fb923c',
-    O: '#c2410c',
-    p: '#c084fc',
-    P: '#581c87',
-    c: '#67e8f9',
-    a: '#94a3b8'
+    ...PALETTE
 };
 
 const UI_SPRITES = {
@@ -44,30 +24,7 @@ const UI_SPRITES = {
         '.kkkkkkkkkkkk.',
         '..............'
     ],
-    king: [
-        '......kk..kk..kk......',
-        '.....kggkkggkkggk.....',
-        '.....kggggggggggk.....',
-        '.....kGGggrrggGGk.....',
-        '.....kkkkkkkkkkkk.....',
-        '.....kffffffffffk.....',
-        '.....kfkkffffkkfk.....',
-        '.....kffffFFFFFFk.....',
-        '....kkTTTTTTTTTTkk....',
-        '...krrkBBBBBBBBkrrk...',
-        '..krrrkBBggggBBkrrrk..',
-        '..krrrkBBgbbgBBkrrrk..',
-        '.krrrrkBBBBBBBBkrrrrk.',
-        '.krrrrkUttttttUkrrrrk.',
-        '.krrrrkUtTggggUkrrrrk.',
-        '..krrk.kssssssk.krrk..',
-        '..kkk..ksskkssk..kkk..',
-        '......kddk..kddk......',
-        '......kTTk..kTTk......',
-        '.....kUUUk..kUUUk.....',
-        '.....kkkkk..kkkkk.....',
-        '......................'
-    ],
+    king: ALLY_SPRITES.king_idle,
     wall: [
         '....................',
         'kkkk..kkkk..kkkk..kk',
@@ -109,210 +66,15 @@ const UI_SPRITES = {
         '...kkkkkkkkkkkkkk...',
         '....................'
     ],
-    swordsman: [
-        '.......kkkk.............',
-        '.....kkggggkk...........',
-        '....kssssssssk..........',
-        '...kswssssssddk.....kk..',
-        '...kssggggggddk....kwwk.',
-        '...ksDkkkkkkDdk....kwsk.',
-        '....kuffffffuk.....kwsk.',
-        '...kkBBBBBBBBkk....kwsk.',
-        '..kssBBbggggbBdk...kwsk.',
-        '.kwwsBBbggggbBddk..kggk.',
-        '.kggsBBBBBBBBfFddkkUffUk',
-        '.kwwsBBBBBBBBffk..kUggUk',
-        '..kssUttttttUkk....kkkk.',
-        '...kUtTggggTtUk.........',
-        '...kBBBBBBBBBBk.........',
-        '...kBuuBBBBuuBk.........',
-        '..kddk......kDDk........',
-        '.kddk........kDDk.......',
-        '.kTTk........kUUk.......',
-        '.kttk........kTTk.......',
-        'kUUUk........kUUUk......',
-        'kkkkk........kkkkk......'
-    ],
-    archer: [
-        '......kkkkk.............',
-        '....kkMMMMMkk...........',
-        '...kMmmmmmmmMk..........',
-        '..kMmMMMMMMMmvk.........',
-        '.kMmMuvvvvvvuvk...kkk...',
-        '..kUkuffffffuk...kggtk..',
-        '.kttkuffFFffuk..kttwsk..',
-        'kttgkMMMMMMMMkkkttwsk...',
-        'kttwkMmggggmMmvkttwsk...',
-        'kttk.kMMMMMMMMfFffwsk...',
-        'kttk.kMmMMMMmMffttwsk...',
-        '.kk..kUttttttUkkttwsk...',
-        '.....kUtTggggTtUkttwsk..',
-        '.....kMvvvvvvvMMkkggtk..',
-        '.....kMvvu..uvvMk.kkk...',
-        '....kMMk......kvvk......',
-        '...kMMk........kvvk.....',
-        '...kTTk........kUUk.....',
-        '...kttk........kTTk.....',
-        '..kUUUk........kUUUk....',
-        '..kkkkk........kkkkk....',
-        '........................'
-    ],
-    cavalry: [
-        '..........kkkk..................',
-        '........kkrgggkk................',
-        '.......krrssssssk..........kk...',
-        '......krkswssssddk........kwwk..',
-        '......k.kssggggddk.......kwsk...',
-        '........kssufffddk....kkkwsk....',
-        '.......kkBBBBBBBBkk..kaatwsk....',
-        '......kssBBbggggbBdkkssswgsk....',
-        '......kdsBBBBBBBBffksswwtffk....',
-        '.....kkssBBBBBBBBttggsssttk.....',
-        '....kttttBBBBBBttggttssttk......',
-        '..kkttttttggggttttttBggBk.......',
-        '.kTTttttttBBBBBBttttBBgBBk......',
-        'kTTttttttBBBBggggBBBBtttttk.....',
-        'kTtttttttBBBBggggBBBBtttttk.....',
-        'kT.ttttttBBBBBBBBBBBBtttttk.....',
-        'k...kttttttggggggggttttttk......',
-        '.....kttttttttttttttttttk.......',
-        '......kTTk..kttkkTTk..kttk......',
-        '.....kTTk..kttk..kTTk..kttk.....',
-        '....kTTk..kssk....kTTk..kssk....',
-        '...kTTk...kttk.....kTTk..kttk...',
-        '...kUk....kttk.....kUk....kttk..',
-        '...kk.....kUuk.....kk.....kUuk..',
-        '..........kkk.............kkk...',
-        '................................'
-    ],
-    tank: [
-        '.........kbbgkk...........',
-        '........kBBggbbk..........',
-        '.......kksssssskk.........',
-        '......kswwwwssssdk........',
-        '..kkkkkssggggggsdk........',
-        '.kswwgksDkkkkkkDdk........',
-        '.kswwgkudddddddddukk......',
-        '..kkkkksssBBggBBssskkk....',
-        '...kTtkssBBBggBBBsswwwk...',
-        '...kTtkdsBBBggBBBssggwk...',
-        '..kUffUdsBBBBBBBBssggwk...',
-        '...kTtkdsBBBBBBBBssggwk...',
-        '....kk.kUttttttttssggwk...',
-        '.......kUtTggggTtssggwk...',
-        '.......kddddddddddssswk...',
-        '.......kddgddddgddksssk...',
-        '......kddddk..kddddksk....',
-        '.....kddddk....kddddkk....',
-        '.....kssddk....kssddk.....',
-        '.....kDDDDk....kDDDDk.....',
-        '....kDDDDDk....kDDDDDk....',
-        '....kuDDDuk....kuDDDuk....',
-        '....kkkkkkk....kkkkkkk....',
-        '..........................',
-        '..........................',
-        '..........................'
-    ],
-    kamikaze: [
-        '................kggk..',
-        '......kkkkk....kwoowk.',
-        '....kkBBBBbkk...kTTk..',
-        '...kBBbggggbBk.kTTTTk.',
-        '...kBBBBBBBBBk.kOoorTk',
-        '....kufffffuk..kTOorTk',
-        '....kfkFFkFfk..kTTTTk.',
-        '...kkBBBBBBkk...kDDk..',
-        '..kssBBggBBfFkkkTTTTk.',
-        '..kwwBBggBBffffkkDDk..',
-        '..kssBBBBBBffkk..kk...',
-        '...kUttttttUkk........',
-        '...kUtTggTtUk.........',
-        '...kBBuuuuBBk.........',
-        '..kDDk....kDDk........',
-        '..kddk....kddk........',
-        '.kTTk......kTTk.......',
-        '.kttk......kttk.......',
-        'kUUUk......kUUUk......',
-        'kkkkk......kkkkk......',
-        '......................',
-        '......................'
-    ],
-    summoner: [
-        '.......kkkkk...kppk...',
-        '.....kkPPPPbkk.kwwk...',
-        '....kPPbbgbbPPkkppk...',
-        '...kPPBBBBBBPPk.kTk...',
-        '....kufffffuk...kTk...',
-        '....kfckFFkcfk..kTk...',
-        '.....kuffffuk..kTTk...',
-        '...kkBBBBBBBBkkkTk....',
-        '..kssBBpggpBBfffTk....',
-        '..kwwBBpggpBBffkk.....',
-        '..kssBBBBBBBBkk.......',
-        '...kPPBBBBBBPPk.......',
-        '...kPPbggggbPPk.......',
-        '..kPPBBBBBBBBPPk......',
-        '..kPPBppppppBPPk......',
-        '..kPPBBBBBBBBPPk......',
-        '..kPPk..k..kPPk.......',
-        '..kDDk......kDDk......',
-        '.kUUUk......kUUUk.....',
-        '.kkkkk......kkkkk.....',
-        '......................',
-        '......................'
-    ],
-    mortar: [
-        '.......kkkkk..........',
-        '.....kkDDDDDkk...kggk.',
-        '....kDDgggggDDk.kwoowk',
-        '...kDDdsssssdDDkkOoorK'.replace('K', 'k'),
-        '....kufffffuk...kOook.',
-        '....kfkFFkFfk...kDDDk.',
-        '.....kuffffuk..kDDDDk.',
-        '...kkBBBBBBBBkkDDDDDk.',
-        '..kssBBoggoBBffDDgDDk.',
-        '..kwwBBoggoBBffDDDDk..',
-        '..kssBBBBBBBBkkkDDk...',
-        '...kUttttttUkk..kk....',
-        '...kUtTggTtUk.........',
-        '...kBBBBBBBBk.........',
-        '..kDDk....kDDk........',
-        '..kddk....kddk........',
-        '.kTTk......kTTk.......',
-        '.kttk......kttk.......',
-        'kUUUk......kUUUk......',
-        'kkkkk......kkkkk......',
-        '......................',
-        '......................'
-    ],
-    golem: [
-        '.......kkkkkkkkkkkk.......',
-        '.....kkddddddddddddkk.....',
-        '....kddssssssssssssddk....',
-        '...kddsDDbggggbDDssddk....',
-        '...kddsDDbccccbDDssddk....',
-        '...kddssssssssssssddk.....',
-        '..kkDDDDDDDDDDDDDDDDkk....',
-        '.kssDDddssssssssddDDssk...',
-        'kwwsDDdsBBBBBBBBsdDDswwk..',
-        'ksssDDdsBBbccbBBsdDDsssk..',
-        'kdddDDdsBBbccbBBsdDDdddk..',
-        'kdddDDdsBBBBBBBBsdDDdddk..',
-        'kDDDkDDdssssssssdDDkDDDk..',
-        'kDDDkDDDDDDDDDDDDDDkDDDk..',
-        '.kkk.kdddDDggDDdddk.kkk...',
-        '.....kddDDggggDDddk.......',
-        '.....kDDDDDDDDDDDDk.......',
-        '....kDDDDk....kDDDDk......',
-        '....kssddk....kssddk......',
-        '...kDDDDDk....kDDDDDk.....',
-        '...kDDddDk....kDDddDk.....',
-        '...kuDDDuk....kuDDDuk.....',
-        '...kkkkkkk....kkkkkkk.....',
-        '..........................',
-        '..........................',
-        '..........................'
-    ]
+    swordsman: ALLY_SPRITES.swordsman_0,
+    archer: ALLY_SPRITES.archer_0,
+    cavalry: ALLY_SPRITES.cavalry_0,
+    tank: ALLY_SPRITES.tank_0,
+    kamikaze: ALLY_SPRITES.kamikaze_0,
+    summoner: ALLY_SPRITES.summoner_0,
+    mortar: ALLY_SPRITES.mortar_0,
+    golem: ALLY_SPRITES.golem_0,
+    monster_tab: MONSTER_SPRITES.goblin_warrior_0
 };
 
 const TAB_CONFIG = {
@@ -385,6 +147,7 @@ export class OverlayUI {
             this.hide();
             this.onStartNextRun(selectedLevel);
         });
+        this.monstersMenu = new MonstersMenu(meta);
 
         this._syncBounds = this._syncBounds.bind(this);
         window.addEventListener('resize', this._syncBounds);
@@ -495,14 +258,17 @@ export class OverlayUI {
 
     _renderPortrait(key, size = 'lg') {
         if (size === 'lg') {
-            if (key === 'cavalry') return renderSpriteImg('cavalry', 46, 38);
+            if (key === 'cavalry') return renderSpriteImg('cavalry', 50, 38);
+            if (key === 'king') return renderSpriteImg('king', 48, 42);
             if (key === 'crown') return renderSpriteImg('crown', 34, 27);
             if (key === 'wall') return renderSpriteImg('wall', 40, 36);
-            return renderSpriteImg(key, 40, 40);
+            if (key === 'tank' || key === 'golem') return renderSpriteImg(key, 44, 43);
+            return renderSpriteImg(key, 40, 42);
         }
-        if (key === 'cavalry') return renderSpriteImg('cavalry', 26, 21);
+        if (key === 'cavalry') return renderSpriteImg('cavalry', 28, 22);
+        if (key === 'king') return renderSpriteImg('king', 26, 23);
         if (key === 'crown') return renderSpriteImg('crown', 20, 16);
-        return renderSpriteImg(key, 22, 22);
+        return renderSpriteImg(key, 23, 24);
     }
 
     _renderUpgradeFramesHtml(isRoyalTab) {
@@ -662,17 +428,21 @@ export class OverlayUI {
 
         const soldiersTabIcon = renderSpriteImg('swordsman', 22, 22);
         const royalTabIcon = renderSpriteImg('crown', 22, 17);
+        const monstersTabIcon = renderSpriteImg('monster_tab', 22, 22);
         const levelsTabIcon = renderSpriteImg('citadel', 22, 22);
 
         const soldiersDot = this._hasAffordableInTab('soldiers') ? '<span class="tab-dot"></span>' : '';
         const royalDot = this._hasAffordableInTab('royal') ? '<span class="tab-dot"></span>' : '';
 
         const isLevelsTab = this.activeTab === 'levels';
+        const isMonstersTab = this.activeTab === 'monsters';
         const isRoyalTab = this.activeTab === 'royal';
 
         const mainContentHtml = isLevelsTab
             ? this.levelMenu.renderHtml()
-            : this._renderUpgradeFramesHtml(isRoyalTab);
+            : isMonstersTab
+                ? this.monstersMenu.renderHtml()
+                : this._renderUpgradeFramesHtml(isRoyalTab);
 
         const hasPlayable = this.meta.hasAnyPlayableLevel();
         const nextLvl = this.meta.data.currentLevel;
@@ -739,6 +509,15 @@ export class OverlayUI {
                         ${royalTabIcon}
                         <span>${i18n.t('tabRoyal')}</span>
                         ${royalDot}
+                    </button>
+                    <button
+                        class="tab-btn ${this.activeTab === 'monsters' ? 'active' : ''}"
+                        data-tab="monsters"
+                        role="tab"
+                        aria-selected="${this.activeTab === 'monsters'}"
+                    >
+                        ${monstersTabIcon}
+                        <span>${i18n.t('tabMonsters')}</span>
                     </button>
                     <button
                         class="tab-btn ${this.activeTab === 'levels' ? 'active' : ''}"

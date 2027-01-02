@@ -8,11 +8,9 @@ export class Renderer25D {
         this.width = width;
         this.height = height;
         this.artBank = artBank;
-        this.shakeTime = 0;
-        this.shakeIntensity = 0;
 
         this.worldRenderer = new WorldRenderer(height, artBank);
-        this.kingRenderer = new KingRenderer();
+        this.kingRenderer = new KingRenderer(artBank);
         this.unitRenderer = new UnitRenderer(artBank);
         this.hudRenderer = new HudRenderer(width, height);
     }
@@ -21,26 +19,13 @@ export class Renderer25D {
         return this.hudRenderer.isSurrenderClicked(logicalX, logicalY);
     }
 
-    triggerShake(intensity = 6, duration = 0.14) {
-        this.shakeIntensity = intensity;
-        this.shakeTime = duration;
-    }
+    triggerShake() {}
 
-    update(dt) {
-        if (this.shakeTime > 0) {
-            this.shakeTime = Math.max(0, this.shakeTime - dt);
-        }
-    }
+    update() {}
 
     render(ctx, session) {
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-
-        if (this.shakeTime > 0) {
-            const dx = Math.round((Math.random() - 0.5) * 2 * this.shakeIntensity);
-            const dy = Math.round((Math.random() - 0.5) * 2 * this.shakeIntensity);
-            ctx.translate(dx, dy);
-        }
 
         // 1. Sol pré-calculé en Pixel Art 2x2
         if (!this.artBank.terrainCanvas) {

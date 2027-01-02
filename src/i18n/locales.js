@@ -42,7 +42,24 @@ const DICTIONARY = {
         // Tabs
         tabSoldiers: 'SOLDIERS',
         tabRoyal: 'ROYAL',
+        tabMonsters: 'MONSTERS',
         tabLevels: 'LEVELS',
+
+        // Monsters Bestiary
+        monstersDiscovered: 'DISCOVERED',
+        monstersTotalSlain: 'TOTAL SLAIN',
+        monstersKillsLabel: 'SLAIN',
+        mon_goblin: 'Goblin Raider',
+        mon_skeleton_archer: 'Skeleton Archer',
+        mon_brute: 'Orc Brute',
+        mon_saboteur: 'Goblin Bomber',
+        mon_boss: 'Abyssal Lord',
+        mon_dark_lancer: 'Dark Lancer',
+        mon_necromancer: 'Necromancer',
+        mon_minion_skeleton: 'Bone Minion',
+        mon_pyromancer: 'Pyromancer',
+        mon_obsidian_golem: 'Obsidian Golem',
+        mon_eclipse_general: 'Eclipse General',
 
         // Levels Menu
         tierLabel: 'TIER',

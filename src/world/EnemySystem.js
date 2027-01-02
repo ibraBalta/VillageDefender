@@ -46,7 +46,6 @@ export class EnemySystem {
             session.bossSpawned = true;
             session.bossBannerTimer = 2.6;
             session.audio.playBossHorn();
-            session.renderer.triggerShake(10, 0.35);
             this.spawnBoss(session);
 
             const remainingMobs = session.totalWaveEnemies - session.enemiesSpawned;
@@ -353,7 +352,6 @@ export class EnemySystem {
             t.elapsed += dt;
             if (t.elapsed >= t.duration) {
                 audio.playExplosion();
-                renderer.triggerShake(t.isAlly ? 5 : 9, 0.18);
                 session.spawnParticles(t.x, t.y, t.isAlly ? '#38bdf8' : '#ff9f1c', 18);
                 session.scars.push({ x: t.x, y: t.y, radius: t.radius * 0.6, alpha: 0.55 });
 
@@ -460,7 +458,6 @@ export class EnemySystem {
                     e.pendingSlam = null;
                     const slamPos = this._pickBossSlamTarget(session, e, wallRightFace);
                     e.facingX = slamPos.x >= e.x ? 1 : -1;
-                    renderer.triggerShake(4, 0.12);
                     telegraphs.push({
                         x: slamPos.x,
                         y: slamPos.y,
@@ -747,7 +744,6 @@ export class EnemySystem {
             e.summonedReinforcements = true;
             const levelCfg = session.levelConfig || getLevelConfig(session.level);
             audio.playBossHorn();
-            renderer.triggerShake(9, 0.28);
             session.spawnParticles(e.x, e.y, '#c084fc', 24);
             const count = e.summonCount || 2;
             for (let k = 0; k < count; k++) {
@@ -814,7 +810,6 @@ export class EnemySystem {
                 e.hitTargetsThisDash.add(wall);
                 wall.hp -= Math.round(e.damage * 1.2);
                 wall.hitFlash = 0.16;
-                renderer.triggerShake(7, 0.16);
                 audio.playHit(0.55);
             }
 
@@ -841,7 +836,6 @@ export class EnemySystem {
         if (e.dashCycleTimer <= 0) {
             e.dashCycleTimer = e.dashCooldown || 4.0;
             e.dashesRemaining = 2;
-            renderer.triggerShake(5, 0.14);
             this._launchBossDash(session, e, wallRightFace);
             return;
         }
@@ -1168,7 +1162,6 @@ export class EnemySystem {
     static detonateSaboteur(session, saboteur, index) {
         const { king, soldiers, wall, enemies, audio, renderer } = session;
         audio.playExplosion();
-        renderer.triggerShake(7, 0.18);
         session.spawnParticles(saboteur.x, saboteur.y, '#ff9f1c', 18);
         session.scars.push({ x: saboteur.x, y: saboteur.y, radius: 34, alpha: 0.55 });
 
@@ -1391,6 +1384,9 @@ export class EnemySystem {
             if (idx !== -1) session.enemies.splice(idx, 1);
 
             session.kills += 1;
+            if (session.meta && session.meta.recordMonsterKill) {
+                session.meta.recordMonsterKill(enemy.type);
+            }
             if (!isBoss && !enemy.isSummoned && !enemy.isMini) {
                 session.mobsKilled += 1;
             }
@@ -1431,7 +1427,6 @@ export class EnemySystem {
 
             if (isKingAttack || isBoss) {
                 session.hitStopTimer = isBoss ? 0.06 : 0.022;
-                session.renderer.triggerShake(isBoss ? 12 : 4, 0.1);
             }
 
             const goldGained = Math.max(0, Math.round(enemy.coinDrop || 0));

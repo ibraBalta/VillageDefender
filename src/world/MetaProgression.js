@@ -75,6 +75,7 @@ export class MetaProgression {
             currentLevel: 1,
             highestLevel: 1,
             completedLevels: [],
+            monsterKills: {},
             upgrades: {
                 barracksPower: 0,
                 archeryPower: 0,
@@ -127,6 +128,9 @@ export class MetaProgression {
             currentLevel: Math.max(1, Number(saved.currentLevel) || 1),
             highestLevel,
             completedLevels,
+            monsterKills: saved.monsterKills && typeof saved.monsterKills === 'object'
+                ? { ...saved.monsterKills }
+                : {},
             upgrades: { ...base.upgrades, ...(saved.upgrades || {}) }
         };
 
@@ -241,6 +245,26 @@ export class MetaProgression {
     addCrowns(amount) {
         this.data.crowns += Math.max(0, Math.round(amount));
         this.save();
+    }
+
+    recordMonsterKill(monsterType, amount = 1) {
+        if (!monsterType) return;
+        if (!this.data.monsterKills || typeof this.data.monsterKills !== 'object') {
+            this.data.monsterKills = {};
+        }
+        this.data.monsterKills[monsterType] = (this.data.monsterKills[monsterType] || 0) + amount;
+    }
+
+    getMonsterKills(monsterType) {
+        return Number(this.data.monsterKills?.[monsterType]) || 0;
+    }
+
+    getTotalMonsterKills() {
+        if (!this.data.monsterKills) return 0;
+        return Object.values(this.data.monsterKills).reduce(
+            (sum, v) => sum + (Number(v) || 0),
+            0
+        );
     }
 
     recordVictory(levelPlayed = this.data.currentLevel) {

@@ -211,23 +211,41 @@ export class UnitRenderer {
             if (isKamikaze) {
                 const sparkOffset = Math.round(Math.sin(time * 28) * 2);
                 ctx.fillStyle = '#fb923c';
-                ctx.fillRect(4 + sparkOffset, -sprite.height - 2, 4, 4);
+                ctx.fillRect(6 + sparkOffset, -sprite.height - 2, 4, 4);
                 ctx.fillStyle = '#fff8eb';
-                ctx.fillRect(5 + sparkOffset, -sprite.height - 1, 2, 2);
+                ctx.fillRect(7 + sparkOffset, -sprite.height - 1, 2, 2);
+            } else if (type === 'summoner') {
+                const pulse = 0.55 + 0.45 * Math.sin(time * 8 + soldier.x * 0.1);
+                ctx.fillStyle = `rgba(233, 213, 255, ${pulse * 0.85})`;
+                ctx.fillRect(15, -36, 4, 4);
+                ctx.fillStyle = `rgba(103, 232, 249, ${pulse})`;
+                ctx.fillRect(16, -35, 2, 2);
+            } else if (type === 'mortar') {
+                const ember = Math.round(Math.sin(time * 20 + soldier.x * 0.08));
+                ctx.fillStyle = `rgba(251, 146, 60, 0.85)`;
+                ctx.fillRect(16 + ember, -25, 4, 4);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(17 + ember, -24, 2, 2);
+            } else if (type === 'golem') {
+                const rune = 0.45 + 0.55 * Math.sin(time * 5 + soldier.x * 0.05);
+                ctx.fillStyle = `rgba(103, 232, 249, ${rune * 0.8})`;
+                ctx.fillRect(-3, -27, 6, 3);
+                ctx.fillStyle = `rgba(224, 242, 254, ${rune})`;
+                ctx.fillRect(-1, -26, 2, 1);
             }
 
             ctx.restore();
         }
 
         if (soldier.hp < soldier.maxHp) {
-            const barW = Math.round((isTank ? 34 : isCavalry ? 32 : 26) * unitScale);
+            const barW = Math.round((isTank ? 36 : isCavalry ? 38 : 28) * unitScale);
             const ratio = Math.max(0, soldier.hp / soldier.maxHp);
             const bx = Math.round(soldier.x - barW * 0.5);
-            const spriteH = sprite ? sprite.height * unitScale : 46;
+            const spriteH = sprite ? sprite.height * unitScale : 50;
             const by = Math.round(soldier.y - spriteH - 6);
             ctx.fillStyle = '#12111a';
             ctx.fillRect(bx - 1, by - 1, barW + 2, 5);
-            ctx.fillStyle = isTank ? '#fb923c' : isCavalry || isKamikaze ? '#fde047' : '#38bdf8';
+            ctx.fillStyle = isTank ? '#38bdf8' : isCavalry || isKamikaze ? '#fde047' : type === 'summoner' ? '#c084fc' : '#38bdf8';
             ctx.fillRect(bx, by, Math.round(barW * ratio), 3);
         }
     }

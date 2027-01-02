@@ -225,10 +225,14 @@ export class WorldRenderer {
 
         ctx.fillStyle = '#12111a';
         ctx.fillRect(leftX - 3, sy, thickness + 6, segH + (isLast ? 2 : 0));
-        ctx.fillStyle = '#2b303d';
+        ctx.fillStyle = '#2c3147';
         ctx.fillRect(leftX - 1, sy, thickness + 2, segH);
         ctx.fillStyle = '#166534';
         ctx.fillRect(leftX - 1, sy, 3, segH);
+        ctx.fillStyle = '#22c55e';
+        if (Math.floor(sy / 24) % 2 === 0) {
+            ctx.fillRect(leftX, sy + 2, 2, Math.min(4, segH));
+        }
 
         ctx.fillStyle = '#12111a';
         ctx.fillRect(leftX - 2, sy - heightZ, 2, segH + heightZ);
@@ -236,25 +240,27 @@ export class WorldRenderer {
         if (isFirst) ctx.fillRect(leftX - 2, sy - heightZ - 2, thickness + 4, 2);
         if (isLast) ctx.fillRect(leftX - 2, ey, thickness + 4, 2);
 
-        ctx.fillStyle = flash ? '#fff8eb' : '#4a5366';
+        ctx.fillStyle = flash ? '#fff8eb' : '#46506b';
         ctx.fillRect(leftX, sy - heightZ, thickness, segH + heightZ);
 
         const rowH = 12;
         const firstRow = Math.floor((sy - heightZ) / rowH) * rowH;
         for (let py = firstRow; py < ey; py += rowH) {
             if (py >= sy - heightZ) {
-                ctx.fillStyle = '#262b38';
+                ctx.fillStyle = '#1a1b2e';
                 ctx.fillRect(leftX, py, thickness, 2);
 
                 if (!flash && py + 4 <= ey) {
-                    ctx.fillStyle = '#64748b';
+                    ctx.fillStyle = '#6b7a99';
                     ctx.fillRect(leftX + 2, py + 2, thickness - 4, 2);
+                    ctx.fillStyle = '#9aa8c4';
+                    ctx.fillRect(leftX + 4, py + 2, Math.max(4, thickness - 12), 1);
                 }
 
                 const rowIdx = Math.floor(py / rowH);
                 const jointOffset = (Math.abs(rowIdx) % 2) * 18 + 10;
                 const jh = Math.min(rowH, ey - py);
-                ctx.fillStyle = '#262b38';
+                ctx.fillStyle = '#1a1b2e';
                 ctx.fillRect(leftX + jointOffset, py, 2, jh);
             }
         }
@@ -337,19 +343,27 @@ export class WorldRenderer {
 
         ctx.fillStyle = '#12111a';
         ctx.fillRect(tx - 2, ty - 2, towerW + 4, towerH + 4);
-        ctx.fillStyle = '#4a5366';
+        ctx.fillStyle = '#46506b';
         ctx.fillRect(tx, ty, towerW, towerH);
+        ctx.fillStyle = '#2c3147';
+        ctx.fillRect(tx + towerW - 10, ty, 10, towerH);
 
-        ctx.fillStyle = '#8b98ad';
+        ctx.fillStyle = '#9aa8c4';
         for (let qy = ty + 14; qy < ty + towerH - 8; qy += 14) {
             ctx.fillRect(tx, qy, 6, 7);
+            ctx.fillStyle = '#d8e0ef';
+            ctx.fillRect(tx, qy, 5, 2);
+            ctx.fillStyle = '#6b7a99';
             ctx.fillRect(tx + towerW - 6, qy, 6, 7);
+            ctx.fillStyle = '#9aa8c4';
         }
 
-        ctx.fillStyle = '#a8b5c7';
+        ctx.fillStyle = '#9aa8c4';
         ctx.fillRect(tx - 3, ty - 6, towerW + 6, 14);
-        ctx.fillStyle = '#e5ecf5';
+        ctx.fillStyle = '#d8e0ef';
         ctx.fillRect(tx - 3, ty - 6, towerW + 6, 3);
+        ctx.fillStyle = '#1a1b2e';
+        ctx.fillRect(tx - 3, ty + 6, towerW + 6, 2);
         ctx.fillStyle = '#12111a';
         ctx.fillRect(tx - 3, ty - 8, 10, 6);
         ctx.fillRect(tx + towerW * 0.5 - 5, ty - 8, 10, 6);
@@ -357,9 +371,13 @@ export class WorldRenderer {
 
         ctx.fillStyle = '#12111a';
         ctx.fillRect(x - 8, ty + 18, 16, 28);
-        ctx.fillStyle = '#1d4ed8';
+        ctx.fillStyle = '#1e3a8a';
         ctx.fillRect(x - 6, ty + 20, 12, 23);
-        ctx.fillStyle = '#fde047';
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(x - 5, ty + 20, 8, 21);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x - 6, ty + 41, 12, 2);
+        ctx.fillStyle = '#fef08a';
         ctx.fillRect(x - 2, ty + 24, 4, 12);
         ctx.fillRect(x - 4, ty + 28, 8, 3);
 
